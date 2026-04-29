@@ -1,0 +1,218 @@
+﻿<!-- Views/Member/Payments.cshtml -->
+@model List<GYM_ABD.Models.Payment>
+@{
+    ViewData["Title"] = "My Payments";
+    Layout = "_MemberLayout";
+    var memberInfo = ViewBag.MemberInfo as GYM_ABD.Models.Member;
+    var totalPaid = Model.Where(p => p.Status == "paid").Sum(p => p.Amount);
+    var pendingPayments = Model.Count(p => p.Status == "pending");
+}
+
+<div class="page-header">
+    <h1>💳 Payment History</h1>
+    <p>View your membership payments and invoices</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card gradient-blue">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Total Payments</span>
+            <div class="stat-card-icon">📋</div>
+        </div>
+        <div class="stat-card-value">@Model.Count</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">All transactions</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-green">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Total Paid</span>
+            <div class="stat-card-icon">💰</div>
+        </div>
+        <div class="stat-card-value" style="font-size: 28px;">$@totalPaid.ToString("N2")</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">Lifetime value</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-orange">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Pending</span>
+            <div class="stat-card-icon">⏳</div>
+        </div>
+        <div class="stat-card-value">@pendingPayments</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">Awaiting payment</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-purple">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Membership</span>
+            <div class="stat-card-icon">⭐</div>
+        </div>
+        <div class="stat-card-value" style="font-size: 20px;">
+            @if (memberInfo != null)
+            {
+                @memberInfo.MembershipType
+            }
+        </div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">Current plan</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Payment History</h3>
+        <div style="display: flex; gap: 12px;">
+            <select id="filterStatus" class="form-control" style="width: 150px;">
+                <option value="">All Payments</option>
+                <option value="paid">Paid</option>
+                <option value="pending">Pending</option>
+                <option value="failed">Failed</option>
+            </select>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table id="paymentsTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var payment in Model.OrderByDescending(p => p.PaymentDate))
+                        {
+                            <tr data-status="@payment.Status">
+                                <td>
+                                    <strong>@payment.PaymentDate.ToString("MMM dd, yyyy")</strong>
+                                    <div style="font-size: 12px; color: #6b7280;">@payment.PaymentDate.ToString("HH:mm")</div>
+                                </td>
+                                <td>
+                                    <strong>@payment.Description</strong>
+                                    @if (memberInfo != null)
+                                    {
+                                        <div style="font-size: 12px; color: #6b7280;">@memberInfo.MembershipType Membership</div>
+                                    }
+                                </td>
+                                <td>
+                                    <strong style="font-size: 16px; color: var(--primary);">$@payment.Amount.ToString("N2")</strong>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(payment.PaymentMethod))
+                                    {
+                                        <span>@payment.PaymentMethod</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #9ca3af;">N/A</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (payment.Status == "paid")
+                                    {
+                                        <span class="badge badge-success">Paid</span>
+                                    }
+                                    else if (payment.Status == "pending")
+                                    {
+                                        <span class="badge badge-warning">Pending</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-danger">@payment.Status</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (payment.Status == "paid")
+                                    {
+                                        <button class="btn btn-sm btn-secondary" onclick="alert('Invoice download feature coming soon!')">
+                                            📄 Invoice
+                                        </button>
+                                    }
+                                    else if (payment.Status == "pending")
+                                    {
+                                        <button class="btn btn-sm btn-primary" onclick="alert('Payment portal coming soon!')">
+                                            💳 Pay Now
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #9ca3af; font-size: 13px;">-</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div style="text-align: center; padding: 60px 20px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">💳</div>
+                <h3 style="color: #6b7280; margin-bottom: 8px;">No Payment Records</h3>
+                <p style="color: #9ca3af;">Your payment history will appear here</p>
+            </div>
+        }
+    </div>
+</div>
+
+@if (memberInfo != null)
+{
+    <div class="card" style="margin-top: 24px;">
+        <div class="card-header">
+            <h3 class="card-title">Membership Information</h3>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;">
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Type</div>
+                    <div style="font-size: 18px; font-weight: 700;">@memberInfo.MembershipType</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Started</div>
+                    <div style="font-size: 18px; font-weight: 700;">@memberInfo.MembershipStart.ToString("MMM dd, yyyy")</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Expires</div>
+                    <div style="font-size: 18px; font-weight: 700;">@memberInfo.MembershipEnd.ToString("MMM dd, yyyy")</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Status</div>
+                    @if (memberInfo.IsActive && memberInfo.MembershipEnd > DateTime.Now)
+                    {
+                        <span class="badge badge-success" style="font-size: 14px;">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-danger" style="font-size: 14px;">Expired</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<script>
+    document.getElementById('filterStatus').addEventListener('change', function(e) {
+        const filter = e.target.value;
+        const rows = document.querySelectorAll('#paymentsTable tbody tr');
+
+        rows.forEach(row => {
+            const status = row.dataset.status;
+            const show = filter === '' || status === filter;
+            row.style.display = show ? '' : 'none';
+        });
+    });
+</script>

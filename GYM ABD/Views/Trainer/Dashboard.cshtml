@@ -1,0 +1,124 @@
+﻿<!-- Views/Trainer/Dashboard.cshtml -->
+@model GYM_ABD.Models.ViewModels.TrainerDashboardViewModel
+@{
+    ViewData["Title"] = "Trainer Dashboard";
+    Layout = "_TrainerLayout";
+}
+
+<div class="page-header">
+    <h1>Welcome, @Model.TrainerInfo.FullName!</h1>
+    <p>Manage your classes and track member progress</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Assigned Members</span>
+            <div class="stat-card-icon" style="background: #dbeafe;">👥</div>
+        </div>
+        <div class="stat-card-value">@Model.AssignedMembersCount</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Today's Classes</span>
+            <div class="stat-card-icon" style="background: #fef3c7;">📅</div>
+        </div>
+        <div class="stat-card-value">@Model.TodayClassesCount</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Total Sessions</span>
+            <div class="stat-card-icon" style="background: #d1fae5;">💪</div>
+        </div>
+        <div class="stat-card-value">@Model.TotalSessions</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Specialization</span>
+            <div class="stat-card-icon" style="background: #e0e7ff;">🎯</div>
+        </div>
+        <div class="stat-card-value" style="font-size: 18px;">@Model.TrainerInfo.Specialization</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Today's Classes</h3>
+            <a href="/Trainer/MyClasses" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        <div class="card-body">
+            @if (Model.TodayClasses != null && Model.TodayClasses.Any())
+            {
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Class</th>
+                            <th>Time</th>
+                            <th>Capacity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.TodayClasses)
+                        {
+                            <tr>
+                                <td><strong>@c.Name</strong></td>
+                                <td>@c.ScheduleTime.ToString("HH:mm")</td>
+                                <td>@c.Capacity</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p style="text-align: center; color: #6b7280; padding: 20px;">No classes scheduled for today</p>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Assigned Members</h3>
+            <a href="/Trainer/MyMembers" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        <div class="card-body">
+            @if (Model.AssignedMembers != null && Model.AssignedMembers.Any())
+            {
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model.AssignedMembers.Take(5))
+                        {
+                            <tr>
+                                <td><strong>@m.FullName</strong></td>
+                                <td>
+                                    @if (m.IsActive)
+                                    {
+                                        <span class="badge badge-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-danger">Inactive</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p style="text-align: center; color: #6b7280; padding: 20px;">No assigned members</p>
+            }
+        </div>
+    </div>
+</div>

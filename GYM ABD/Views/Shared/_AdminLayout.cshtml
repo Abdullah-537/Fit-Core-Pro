@@ -1,0 +1,111 @@
+﻿<!-- Views/Shared/_AdminLayout.cshtml -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Admin Dashboard</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🏋️ GYM Admin</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/Admin/Dashboard" class="nav-item">📊 Dashboard</a>
+                <a href="/Admin/Members" class="nav-item">👥 Members</a>
+                <a href="/Admin/Trainers" class="nav-item">💪 Trainers</a>
+                <a href="/Admin/Classes" class="nav-item">📅 Classes</a>
+                <a href="/Admin/Attendance" class="nav-item">✅ Attendance</a>
+                <a href="/Admin/Revenue" class="nav-item">💰 Revenue</a>
+                <a href="/Payment/AddPayment" class="nav-item sub-item">💳 Add Payment</a>
+                <a href="/Admin/Analytics" class="nav-item">📈 Analytics</a>
+                <a href="/Account/Logout" class="nav-item logout-item">🚪 Logout</a>
+            </nav>
+        </aside>
+        <main class="main-content">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">
+                    <strong>@TempData["SuccessMessage"]</strong>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-error">
+                    <strong>@TempData["ErrorMessage"]</strong>
+                </div>
+            }
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success">@TempData["Success"]</div>
+            }
+            @if (TempData["Error"] != null)
+            {
+                <div class="alert alert-error">@TempData["Error"]</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+    <script src="~/js/site.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+    <style>
+        .nav-item.sub-item {
+            padding-left: 40px;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+            .nav-item.sub-item:hover {
+                opacity: 1;
+                padding-left: 44px;
+            }
+
+        .nav-item.logout-item {
+            margin-top: auto;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 16px;
+            margin-top: 16px;
+        }
+
+        .alert {
+            padding: 16px 20px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            font-size: 14px;
+            animation: slideDown 0.3s ease;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border-left: 4px solid #10b981;
+            color: #065f46;
+        }
+
+        .alert-error {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border-left: 4px solid #ef4444;
+            color: #991b1b;
+        }
+
+        @@keyframes slideDown {
+            from
+
+        {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        }
+    </style>
+</body>
+</html>

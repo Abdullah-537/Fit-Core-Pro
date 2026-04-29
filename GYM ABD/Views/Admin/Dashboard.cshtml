@@ -1,0 +1,130 @@
+﻿<!-- Views/Admin/Dashboard.cshtml -->
+@model GYM_ABD.Models.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    Layout = "_AdminLayout";
+}
+
+<div class="page-header">
+    <h1>Dashboard Overview</h1>
+    <p>Welcome back! Here's what's happening today.</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Total Members</span>
+            <div class="stat-card-icon" style="background: #dbeafe;">👥</div>
+        </div>
+        <div class="stat-card-value">@Model.TotalMembers</div>
+        <div class="stat-card-change positive">↑ @Model.ActiveMembers Active</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Today's Attendance</span>
+            <div class="stat-card-icon" style="background: #d1fae5;">✅</div>
+        </div>
+        <div class="stat-card-value">@Model.TodayAttendance</div>
+        <div class="stat-card-change">Members checked in</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Upcoming Classes</span>
+            <div class="stat-card-icon" style="background: #fef3c7;">📅</div>
+        </div>
+        <div class="stat-card-value">@Model.UpcomingClasses</div>
+        <div class="stat-card-change">Classes today</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Monthly Revenue</span>
+            <div class="stat-card-icon" style="background: #d1fae5;">💰</div>
+        </div>
+        <div class="stat-card-value">$@Model.MonthlyRevenue.ToString("N0")</div>
+        <div class="stat-card-change positive">↑ Today: $@Model.TodayRevenue.ToString("N0")</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px;">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Today's Classes</h3>
+            <a href="/Admin/Classes" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        <div class="card-body">
+            @if (Model.TodayClasses != null && Model.TodayClasses.Any())
+            {
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Class</th>
+                            <th>Time</th>
+                            <th>Capacity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.TodayClasses)
+                        {
+                            <tr>
+                                <td><strong>@c.Name</strong></td>
+                                <td>@c.ScheduleTime.ToString("HH:mm")</td>
+                                <td>@c.Capacity</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p style="text-align: center; color: #6b7280; padding: 20px;">No classes scheduled for today</p>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Recent Members</h3>
+            <a href="/Admin/Members" class="btn btn-sm btn-secondary">View All</a>
+        </div>
+        <div class="card-body">
+            @if (Model.RecentMembers != null && Model.RecentMembers.Any())
+            {
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Joined</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var m in Model.RecentMembers)
+                        {
+                            <tr>
+                                <td><strong>@m.FullName</strong></td>
+                                <td>@m.CreatedAt.ToString("MMM dd")</td>
+                                <td>
+                                    @if (m.IsActive)
+                                    {
+                                        <span class="badge badge-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-danger">Inactive</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p style="text-align: center; color: #6b7280; padding: 20px;">No recent members</p>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,280 @@
+﻿<!-- Views/Account/Register.cshtml -->
+@model GYM_ABD.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Register";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register - GYM Management</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        .auth-container {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+        }
+
+        .auth-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+            .auth-header h1 {
+                font-size: 32px;
+                font-weight: 800;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                margin-bottom: 8px;
+            }
+
+            .auth-header p {
+                color: #6b7280;
+                font-size: 15px;
+            }
+
+        .role-selector {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .role-option {
+            padding: 16px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+            .role-option:hover {
+                border-color: #667eea;
+            }
+
+            .role-option input[type="radio"] {
+                position: absolute;
+                opacity: 0;
+                cursor: pointer;
+            }
+
+            .role-option.selected {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                border-color: #667eea;
+            }
+
+            .role-option label {
+                cursor: pointer;
+                font-weight: 600;
+                display: block;
+                transition: all 0.3s;
+                color: #374151;
+            }
+
+            .role-option.selected label {
+                color: white;
+            }
+
+        .conditional-fields {
+            display: none;
+        }
+
+            .conditional-fields.active {
+                display: block;
+            }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1>🏋️ Create Account</h1>
+                <p>Join our fitness community today</p>
+            </div>
+
+            <form asp-action="Register" method="post" id="registerForm">
+                <div asp-validation-summary="All" class="alert alert-error"></div>
+
+                <!-- Role Selection -->
+                <div class="form-group">
+                    <label class="form-label">I want to register as:</label>
+                    <div class="role-selector">
+                        <div class="role-option selected" id="memberOption">
+                            <input type="radio" asp-for="Role" value="member" id="roleMember" checked />
+                            <label for="roleMember">👤 Member</label>
+                        </div>
+                        <div class="role-option" id="trainerOption">
+                            <input type="radio" asp-for="Role" value="trainer" id="roleTrainer" />
+                            <label for="roleTrainer">💪 Trainer</label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Common Fields -->
+                <div class="form-group">
+                    <label asp-for="FullName" class="form-label">Full Name</label>
+                    <input asp-for="FullName" class="form-control" placeholder="John Doe" required />
+                    <span asp-validation-for="FullName" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Email" class="form-label">Email Address</label>
+                    <input asp-for="Email" type="email" class="form-control" placeholder="john@example.com" required />
+                    <span asp-validation-for="Email" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Phone" class="form-label">Phone Number</label>
+                    <input asp-for="Phone" type="tel" class="form-control" placeholder="+1234567890" required />
+                    <span asp-validation-for="Phone" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Password" class="form-label">Password</label>
+                    <input asp-for="Password" type="password" class="form-control" placeholder="••••••••" required minlength="6" />
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="ConfirmPassword" class="form-label">Confirm Password</label>
+                    <input asp-for="ConfirmPassword" type="password" class="form-control" placeholder="••••••••" required minlength="6" />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+                </div>
+
+                <!-- Member-specific Fields -->
+                <div id="memberFields" class="conditional-fields active">
+                    <div class="form-group">
+                        <label asp-for="Address" class="form-label">Address</label>
+                        <textarea asp-for="Address" class="form-control" rows="2" placeholder="123 Main St, City"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label asp-for="DateOfBirth" class="form-label">Date of Birth</label>
+                        <input asp-for="DateOfBirth" type="date" class="form-control" />
+                    </div>
+                </div>
+
+                <!-- Trainer-specific Fields -->
+                <div id="trainerFields" class="conditional-fields">
+                    <div class="form-group">
+                        <label asp-for="Specialization" class="form-label">Specialization</label>
+                        <input asp-for="Specialization" class="form-control" placeholder="e.g., CrossFit, Yoga, Strength Training" />
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;">
+                    Create Account
+                </button>
+
+                <p style="text-align: center; margin-top: 20px; color: #6b7280;">
+                    Already have an account?
+                    <a href="@Url.Action("Login", "Account")" style="color: #667eea; font-weight: 600;">Login here</a>
+                </p>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Function to toggle fields based on role
+        function toggleRoleFields(role) {
+            const memberFields = document.getElementById('memberFields');
+            const trainerFields = document.getElementById('trainerFields');
+            const memberOption = document.getElementById('memberOption');
+            const trainerOption = document.getElementById('trainerOption');
+
+            const addressField = document.querySelector('[name="Address"]');
+            const dateOfBirthField = document.querySelector('[name="DateOfBirth"]');
+            const specializationField = document.querySelector('[name="Specialization"]');
+
+            if (role === 'member') {
+                // Show member fields
+                memberFields.classList.add('active');
+                trainerFields.classList.remove('active');
+
+                // Update visual selection
+                memberOption.classList.add('selected');
+                trainerOption.classList.remove('selected');
+
+                // Set field requirements - make member fields optional, trainer required false
+                if (addressField) addressField.removeAttribute('required');
+                if (dateOfBirthField) dateOfBirthField.removeAttribute('required');
+                if (specializationField) specializationField.removeAttribute('required');
+            } else {
+                // Show trainer fields
+                memberFields.classList.remove('active');
+                trainerFields.classList.add('active');
+
+                // Update visual selection
+                memberOption.classList.remove('selected');
+                trainerOption.classList.add('selected');
+
+                // Set field requirements - make trainer fields optional, member not required
+                if (addressField) addressField.removeAttribute('required');
+                if (dateOfBirthField) dateOfBirthField.removeAttribute('required');
+                if (specializationField) specializationField.removeAttribute('required');
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const checkedRole = document.querySelector('input[name="Role"]:checked');
+            if (checkedRole) {
+                toggleRoleFields(checkedRole.value);
+            }
+        });
+
+        // Toggle fields when role changes
+        document.querySelectorAll('input[name="Role"]').forEach(radio => {
+            radio.addEventListener('change', function() {
+                toggleRoleFields(this.value);
+            });
+        });
+
+        // Also handle clicks on the role option divs
+        document.getElementById('memberOption').addEventListener('click', function() {
+            document.getElementById('roleMember').checked = true;
+            toggleRoleFields('member');
+        });
+
+        document.getElementById('trainerOption').addEventListener('click', function() {
+            document.getElementById('roleTrainer').checked = true;
+            toggleRoleFields('trainer');
+        });
+
+        // Password match validation
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            const password = document.querySelector('[name="Password"]').value;
+            const confirmPassword = document.querySelector('[name="ConfirmPassword"]').value;
+
+            if (password !== confirmPassword) {
+                e.preventDefault();
+                alert('Passwords do not match!');
+            }
+        });
+    </script>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+    <script src="~/lib/jquery-validation-unobtrusive/jquery.validate.unobtrusive.min.js"></script>
+</body>
+</html>

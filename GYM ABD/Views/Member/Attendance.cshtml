@@ -1,0 +1,301 @@
+﻿<!-- Views/Member/Attendance.cshtml -->
+@model List<GYM_ABD.Models.Attendance>
+@{
+    ViewData["Title"] = "My Attendance";
+    Layout = "_MemberLayout";
+    var memberInfo = ViewBag.MemberInfo as GYM_ABD.Models.Member;
+    var thisMonth = Model.Where(a => a.Date.Month == DateTime.Now.Month && a.Date.Year == DateTime.Now.Year).ToList();
+    var totalVisits = Model.Count;
+    var thisMonthVisits = thisMonth.Count;
+    var avgDuration = Model.Where(a => a.CheckOutTime.HasValue)
+        .Select(a => (a.CheckOutTime.Value - a.CheckInTime).TotalMinutes)
+        .DefaultIfEmpty(0)
+        .Average();
+}
+
+<div class="page-header">
+    <h1>📊 My Attendance</h1>
+    <p>Track your gym visits and workout history</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card gradient-blue">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Total Visits</span>
+            <div class="stat-card-icon">🏋️</div>
+        </div>
+        <div class="stat-card-value">@totalVisits</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">All-time check-ins</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-green">
+        <div class="stat-card-header">
+            <span class="stat-card-title">This Month</span>
+            <div class="stat-card-icon">📅</div>
+        </div>
+        <div class="stat-card-value">@thisMonthVisits</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">@DateTime.Now.ToString("MMMM yyyy")</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-purple">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Avg Duration</span>
+            <div class="stat-card-icon">⏱️</div>
+        </div>
+        <div class="stat-card-value" style="font-size: 24px;">
+            @if (avgDuration > 0)
+            {
+                @($"{(int)avgDuration} min")
+            }
+            else
+            {
+                <span style="font-size: 18px;">N/A</span>
+            }
+        </div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">Per session</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-orange">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Streak</span>
+            <div class="stat-card-icon">🔥</div>
+        </div>
+        <div class="stat-card-value">
+            @{
+                var streak = 0;
+                var today = DateTime.Today;
+                for (int i = 0; i < 30; i++)
+                {
+                    var date = today.AddDays(-i);
+                    if (Model.Any(a => a.Date.Date == date))
+                    {
+                        streak++;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                }
+            }
+            @streak
+        </div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">Consecutive days</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Attendance History</h3>
+        <div style="display: flex; gap: 12px;">
+            <select id="filterMonth" class="form-control" style="width: 180px;">
+                <option value="">All Months</option>
+                @for (int i = 0; i < 6; i++)
+                {
+                    var month = DateTime.Now.AddMonths(-i);
+                    <option value="@month.ToString("yyyy-MM")">@month.ToString("MMMM yyyy")</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table id="attendanceTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Day</th>
+                            <th>Check In</th>
+                            <th>Check Out</th>
+                            <th>Duration</th>
+                            <th>Class</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var attendance in Model.OrderByDescending(a => a.Date).ThenByDescending(a => a.CheckInTime))
+                        {
+                            <tr data-month="@attendance.Date.ToString("yyyy-MM")">
+                                <td>
+                                    <strong>@attendance.Date.ToString("MMM dd, yyyy")</strong>
+                                    @if (attendance.Date.Date == DateTime.Today)
+                                    {
+                                        <span class="badge badge-primary" style="margin-left: 8px; font-size: 11px;">Today</span>
+                                    }
+                                </td>
+                                <td>@attendance.Date.DayOfWeek.ToString()</td>
+                                <td>
+                                    <strong style="color: var(--primary);">@attendance.CheckInTime.ToString("HH:mm")</strong>
+                                </td>
+                                <td>
+                                    @if (attendance.CheckOutTime.HasValue)
+                                    {
+                                        <strong style="color: #ef4444;">@attendance.CheckOutTime.Value.ToString("HH:mm")</strong>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #9ca3af;">-</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (attendance.CheckOutTime.HasValue)
+                                    {
+                                        var duration = attendance.CheckOutTime.Value - attendance.CheckInTime;
+                                        var hours = (int)duration.TotalHours;
+                                        var minutes = duration.Minutes;
+                                        
+                                        <span style="font-weight: 600;">
+                                            @if (hours > 0)
+                                            {
+                                                @($"{hours}h {minutes}m")
+                                            }
+                                            else
+                                            {
+                                                @($"{minutes}m")
+                                            }
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-warning">In Progress</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (attendance.Class != null)
+                                    {
+                                        <span>@attendance.Class.Name</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #9ca3af;">General</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div style="text-align: center; padding: 60px 20px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">📊</div>
+                <h3 style="color: #6b7280; margin-bottom: 8px;">No Attendance Records</h3>
+                <p style="color: #9ca3af;">Your gym visits will appear here once you check in</p>
+            </div>
+        }
+    </div>
+</div>
+
+@if (thisMonth.Any())
+{
+    <div class="card" style="margin-top: 24px;">
+        <div class="card-header">
+            <h3 class="card-title">This Month's Summary</h3>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;">
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Total Visits</div>
+                    <div style="font-size: 28px; font-weight: 700; color: var(--primary);">@thisMonthVisits</div>
+                    <div style="font-size: 12px; color: #9ca3af; margin-top: 4px;">days this month</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Total Hours</div>
+                    <div style="font-size: 28px; font-weight: 700; color: var(--primary);">
+                        @{
+                            var totalMinutes = thisMonth
+                                .Where(a => a.CheckOutTime.HasValue)
+                                .Sum(a => (a.CheckOutTime.Value - a.CheckInTime).TotalMinutes);
+                            var totalHours = (int)(totalMinutes / 60);
+                        }
+                        @totalHours
+                    </div>
+                    <div style="font-size: 12px; color: #9ca3af; margin-top: 4px;">hours worked out</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Most Active Day</div>
+                    <div style="font-size: 28px; font-weight: 700; color: var(--primary);">
+                        @{
+                            var mostActiveDay = thisMonth
+                                .GroupBy(a => a.Date.DayOfWeek)
+                                .OrderByDescending(g => g.Count())
+                                .FirstOrDefault()?.Key.ToString() ?? "N/A";
+                        }
+                        @mostActiveDay
+                    </div>
+                    <div style="font-size: 12px; color: #9ca3af; margin-top: 4px;">of the week</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Weekly Average</div>
+                    <div style="font-size: 28px; font-weight: 700; color: var(--primary);">
+                        @{
+                            var weeksInMonth = (DateTime.Now - new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1)).Days / 7 + 1;
+                            var weeklyAvg = weeksInMonth > 0 ? Math.Round((double)thisMonthVisits / weeksInMonth, 1) : 0;
+                        }
+                        @weeklyAvg
+                    </div>
+                    <div style="font-size: 12px; color: #9ca3af; margin-top: 4px;">visits per week</div>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (memberInfo != null)
+{
+    <div class="card" style="margin-top: 24px;">
+        <div class="card-header">
+            <h3 class="card-title">Membership Information</h3>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px;">
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Member Name</div>
+                    <div style="font-size: 18px; font-weight: 700;">@memberInfo.FullName</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Membership Type</div>
+                    <div style="font-size: 18px; font-weight: 700;">@memberInfo.MembershipType</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Member Since</div>
+                    <div style="font-size: 18px; font-weight: 700;">@memberInfo.MembershipStart.ToString("MMM yyyy")</div>
+                </div>
+                <div>
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 8px; text-transform: uppercase; font-weight: 600;">Status</div>
+                    @if (memberInfo.IsActive && memberInfo.MembershipEnd > DateTime.Now)
+                    {
+                        <span class="badge badge-success" style="font-size: 14px;">Active</span>
+                    }
+                    else
+                    {
+                        <span class="badge badge-danger" style="font-size: 14px;">Expired</span>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<script>
+    // Filter by month
+    document.getElementById('filterMonth').addEventListener('change', function(e) {
+        const filterMonth = e.target.value;
+        const rows = document.querySelectorAll('#attendanceTable tbody tr');
+
+        rows.forEach(row => {
+            const month = row.dataset.month;
+            const show = filterMonth === '' || month === filterMonth;
+            row.style.display = show ? '' : 'none';
+        });
+    });
+</script>

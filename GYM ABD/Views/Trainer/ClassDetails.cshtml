@@ -1,0 +1,249 @@
+﻿<!-- Views/Trainer/ClassDetails.cshtml -->
+@model GYM_ABD.Models.Class
+@{
+    ViewData["Title"] = "Class Details";
+    Layout = "_TrainerLayout";
+    var enrollments = Model.Enrollments ?? new List<GYM_ABD.Models.ClassEnrollment>();
+    var attendances = Model.Attendances ?? new List<GYM_ABD.Models.Attendance>();
+}
+
+<div class="page-header">
+    <h1>📚 @Model.Name</h1>
+    <p>Class Information & Attendance</p>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Class Information</h3>
+            @if (Model.IsActive)
+            {
+                <span class="badge badge-success">Active</span>
+            }
+            else
+            {
+                <span class="badge badge-danger">Inactive</span>
+            }
+        </div>
+        <div class="card-body">
+            <div style="display: grid; gap: 16px;">
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Class Name</label>
+                    <p style="color: #6b7280; font-size: 18px; font-weight: 600;">@Model.Name</p>
+                </div>
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Description</label>
+                    <p style="color: #6b7280;">@(string.IsNullOrEmpty(Model.Description) ? "No description available" : Model.Description)</p>
+                </div>
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Schedule</label>
+                    <p style="color: #6b7280;">
+                        <strong>@Model.ScheduleTime.ToString("dddd, MMMM dd, yyyy")</strong>
+                        <br />
+                        Time: @Model.ScheduleTime.ToString("hh:mm tt")
+                    </p>
+                </div>
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Duration</label>
+                    <p style="color: #6b7280;">@Model.DurationMinutes minutes</p>
+                </div>
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Capacity</label>
+                    <p style="color: #6b7280;">
+                        <strong>@enrollments.Count / @Model.Capacity</strong>
+                        <div class="capacity-bar" style="width: 200px; margin-top: 8px;">
+                            @{
+                                var fillPercentage = Model.Capacity > 0 ? (enrollments.Count * 100.0 / Model.Capacity) : 0;
+                            }
+                            <div class="capacity-fill" style="width: @fillPercentage%;"></div>
+                        </div>
+                    </p>
+                </div>
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Trainer</label>
+                    <p style="color: #6b7280;">
+                        @if (Model.Trainer != null)
+                        {
+                            <span>@Model.Trainer.FullName</span>
+                            @if (!string.IsNullOrEmpty(Model.Trainer.Specialization))
+                            {
+                                <br />
+                                <small style="color: #9ca3af;">@Model.Trainer.Specialization</small>
+                            }
+                        }
+                        else
+                        {
+                            <span>You</span>
+                        }
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Quick Stats</h3>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; gap: 20px;">
+                <div style="padding: 16px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 12px; color: white;">
+                    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 8px;">Total Enrolled</div>
+                    <div style="font-size: 36px; font-weight: 800;">@enrollments.Count</div>
+                    <div style="font-size: 12px; opacity: 0.8; margin-top: 4px;">
+                        @{
+                            var spotsLeft = Model.Capacity - enrollments.Count;
+                        }
+                        @(spotsLeft > 0 ? $"{spotsLeft} spots remaining" : "Class is full")
+                    </div>
+                </div>
+
+                <div style="padding: 16px; background: linear-gradient(135deg, #10b981 0%, #059669 100%); border-radius: 12px; color: white;">
+                    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 8px;">Total Attendance</div>
+                    <div style="font-size: 36px; font-weight: 800;">@attendances.Count</div>
+                    <div style="font-size: 12px; opacity: 0.8; margin-top: 4px;">Check-ins recorded</div>
+                </div>
+
+                <div style="padding: 16px; background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border-radius: 12px; color: white;">
+                    <div style="font-size: 14px; opacity: 0.9; margin-bottom: 8px;">Status</div>
+                    <div style="font-size: 24px; font-weight: 800;">
+                        @if (Model.ScheduleTime > DateTime.Now)
+                        {
+                            var timeUntil = Model.ScheduleTime - DateTime.Now;
+                            if (timeUntil.TotalHours < 24)
+                            {
+                                <span>In @((int)timeUntil.TotalHours)h @timeUntil.Minutes%m</span>
+                            }
+                            else
+                            {
+                                <span>In @((int)timeUntil.TotalDays) days</span>
+                            }
+                        }
+                        else
+                        {
+                            <span>Completed</span>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (enrollments.Any())
+{
+    <div class="card" style="margin-top: 24px;">
+        <div class="card-header">
+            <h3 class="card-title">Enrolled Members (@enrollments.Count)</h3>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Member Name</th>
+                            <th>Phone</th>
+                            <th>Membership</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var enrollment in enrollments)
+                        {
+                            var member = enrollment.Member;
+                            if (member != null)
+                            {
+                                <tr>
+                                    <td>
+                                        <strong>@member.FullName</strong>
+                                    </td>
+                                    <td>@member.Phone</td>
+                                    <td><span class="badge badge-primary">@member.MembershipType</span></td>
+                                    <td>
+                                        @if (member.IsActive && member.MembershipEnd > DateTime.Now)
+                                        {
+                                            <span class="badge badge-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-danger">Inactive</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card" style="margin-top: 24px;">
+        <div class="card-body">
+            <div style="text-align: center; padding: 40px 20px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">👥</div>
+                <h3 style="color: #6b7280; margin-bottom: 8px;">No Members Enrolled Yet</h3>
+                <p style="color: #9ca3af;">Members will appear here once they enroll in this class</p>
+            </div>
+        </div>
+    </div>
+}
+
+@if (attendances.Any())
+{
+    <div class="card" style="margin-top: 24px;">
+        <div class="card-header">
+            <h3 class="card-title">Attendance History (@attendances.Count)</h3>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Member</th>
+                            <th>Check-in Time</th>
+                            <th>Check-out Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var attendance in attendances.OrderByDescending(a => a.CheckInTime).Take(20))
+                        {
+                            <tr>
+                                <td><strong>@attendance.Date.ToString("MMM dd, yyyy")</strong></td>
+                                <td>@attendance.Member?.FullName</td>
+                                <td>@attendance.CheckInTime.ToString("hh:mm tt")</td>
+                                <td>
+                                    @if (attendance.CheckOutTime.HasValue)
+                                    {
+                                        @attendance.CheckOutTime.Value.ToString("hh:mm tt")
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #9ca3af;">-</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (attendances.Count > 20)
+            {
+                <p style="text-align: center; color: #6b7280; margin-top: 16px;">
+                    Showing 20 of @attendances.Count attendance records
+                </p>
+            }
+        </div>
+    </div>
+}
+
+<div style="margin-top: 24px; display: flex; gap: 12px;">
+    <a href="/Trainer/Schedule" class="btn btn-secondary">← Back to Schedule</a>
+    @if (Model.ScheduleTime.Date == DateTime.Today)
+    {
+        <a href="/Trainer/MarkAttendance" class="btn btn-primary">Mark Attendance</a>
+    }
+</div>

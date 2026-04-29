@@ -1,0 +1,271 @@
+﻿<!-- Views/Payment/RenewMembership.cshtml -->
+@using GYM_ABD.Models
+@{
+    ViewData["Title"] = "Renew Membership";
+    Layout = "_MemberLayout"; // or your member layout
+    var member = ViewBag.MemberInfo as Member;
+    var plans = ViewBag.MembershipPlans as Dictionary<string, MembershipPlan>;
+}
+
+<div class="page-header">
+    <h1>💳 Renew Your Membership</h1>
+    <p>Choose your plan and duration</p>
+</div>
+
+<!-- Current Membership Status -->
+<div class="card" style="margin-bottom: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+    <div class="card-body" style="padding: 32px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;">
+            <div>
+                <h3 style="margin: 0 0 8px 0; font-size: 24px; color: white;">Current Plan: @member.MembershipType</h3>
+                <p style="margin: 0; opacity: 0.9; font-size: 16px;">
+                    @if (member.MembershipEnd > DateTime.Now)
+                    {
+                        var daysLeft = (member.MembershipEnd - DateTime.Now).Days;
+                        <span>Expires in <strong>@daysLeft days</strong> (@member.MembershipEnd.ToString("MMM dd, yyyy"))</span>
+                    }
+                    else
+                    {
+                        <span style="color: #fbbf24;">⚠️ Membership Expired</span>
+                    }
+                </p>
+            </div>
+            <div style="text-align: right;">
+                <div style="font-size: 14px; opacity: 0.8;">Member Since</div>
+                <div style="font-size: 20px; font-weight: 700;">@member.MembershipStart.ToString("MMM yyyy")</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Membership Plans -->
+<h2 style="margin-bottom: 24px; font-size: 24px; font-weight: 700;">Choose Your Plan</h2>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; margin-bottom: 48px;">
+    @foreach (var plan in plans.Values)
+    {
+        var isCurrentPlan = plan.Type == member.MembershipType;
+        <div class="membership-card @(isCurrentPlan ? "current-plan" : "")" data-plan="@plan.Type">
+            <div class="plan-header">
+                <h3 class="plan-name">@plan.Type</h3>
+                @if (isCurrentPlan)
+                {
+                    <span class="current-badge">Current Plan</span>
+                }
+            </div>
+
+            <div class="plan-description">@plan.Description</div>
+
+            <div class="plan-benefits">
+                @foreach (var benefit in plan.Benefits)
+                {
+                    <div class="benefit-item">
+                        <span class="benefit-icon">✓</span>
+                        <span>@benefit</span>
+                    </div>
+                }
+            </div>
+
+            <button onclick="selectPlan('@plan.Type')" class="btn btn-primary" style="width: 100%; margin-top: auto;">
+                Select @plan.Type
+            </button>
+        </div>
+    }
+</div>
+
+<!-- Payment Form (Hidden initially) -->
+<div id="paymentSection" style="display: none;">
+    <div class="card" style="max-width: 600px; margin: 0 auto;">
+        <div class="card-header">
+            <h3 class="card-title">Complete Your Payment</h3>
+        </div>
+        <div class="card-body">
+            <form method="post" asp-action="ProcessPayment" asp-controller="Payment">
+                <input type="hidden" id="selectedPlan" name="membershipType" required />
+
+                <div class="form-group">
+                    <label class="form-label">Selected Plan</label>
+                    <div id="planDisplay" style="padding: 16px; background: #f3f4f6; border-radius: 8px; font-size: 18px; font-weight: 600;"></div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Duration</label>
+                    <select name="durationMonths" id="duration" class="form-control" required onchange="updatePrice()">
+                        <option value="1">1 Month</option>
+                        <option value="3">3 Months (Quarterly)</option>
+                        <option value="12">12 Months (Yearly - Best Value)</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Payment Method</label>
+                    <select name="paymentMethod" class="form-control" required>
+                        <option value="Card">Credit/Debit Card</option>
+                        <option value="Cash">Cash</option>
+                        <option value="Online">Online Transfer</option>
+                    </select>
+                </div>
+
+                <!-- Price Summary -->
+                <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 24px; border-radius: 12px; margin: 24px 0; color: white;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <div style="font-size: 14px; opacity: 0.9;">Total Amount</div>
+                            <div id="totalAmount" style="font-size: 36px; font-weight: 800;">$0.00</div>
+                        </div>
+                        <div style="text-align: right;">
+                            <div id="priceBreakdown" style="font-size: 14px; opacity: 0.9;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 12px;">
+                    <button type="submit" class="btn btn-primary" style="flex: 1;">
+                        💳 Process Payment
+                    </button>
+                    <button type="button" onclick="cancelPayment()" class="btn btn-secondary">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const membershipPlans = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(plans));
+    let selectedPlanType = null;
+
+    function selectPlan(planType) {
+        selectedPlanType = planType;
+        document.getElementById('selectedPlan').value = planType;
+        document.getElementById('planDisplay').textContent = planType;
+
+        // Show payment section
+        document.getElementById('paymentSection').style.display = 'block';
+
+        // Scroll to payment section
+        document.getElementById('paymentSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        // Update price
+        updatePrice();
+    }
+
+    function updatePrice() {
+        if (!selectedPlanType) return;
+
+        const duration = parseInt(document.getElementById('duration').value);
+        const plan = membershipPlans[selectedPlanType];
+
+        let price = 0;
+        let priceLabel = '';
+
+        switch(duration) {
+            case 1:
+                price = plan.MonthlyPrice;
+                priceLabel = 'Monthly Rate';
+                break;
+            case 3:
+                price = plan.QuarterlyPrice;
+                priceLabel = 'Quarterly Rate (Save ' + ((plan.MonthlyPrice * 3 - price).toFixed(2)) + ')';
+                break;
+            case 12:
+                price = plan.YearlyPrice;
+                priceLabel = 'Yearly Rate (Save $' + ((plan.MonthlyPrice * 12 - price).toFixed(2)) + ')';
+                break;
+        }
+
+        document.getElementById('totalAmount').textContent = '$' + price.toFixed(2);
+        document.getElementById('priceBreakdown').textContent = priceLabel;
+    }
+
+    function cancelPayment() {
+        document.getElementById('paymentSection').style.display = 'none';
+        selectedPlanType = null;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
+<style>
+    .membership-card {
+        background: white;
+        border: 2px solid #e5e7eb;
+        border-radius: 16px;
+        padding: 32px;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.3s ease;
+    }
+
+        .membership-card:hover {
+            border-color: #667eea;
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(102, 126, 234, 0.15);
+        }
+
+        .membership-card.current-plan {
+            border-color: #10b981;
+            background: linear-gradient(to bottom, #f0fdf4 0%, white 100%);
+        }
+
+    .plan-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+    }
+
+    .plan-name {
+        font-size: 28px;
+        font-weight: 800;
+        color: #111827;
+        margin: 0;
+    }
+
+    .current-badge {
+        background: #10b981;
+        color: white;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .plan-description {
+        color: #6b7280;
+        font-size: 14px;
+        margin-bottom: 24px;
+        min-height: 40px;
+    }
+
+    .plan-benefits {
+        margin-bottom: 24px;
+        flex: 1;
+    }
+
+    .benefit-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+        font-size: 14px;
+    }
+
+    .benefit-icon {
+        background: #667eea;
+        color: white;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+    .membership-card.current-plan .benefit-icon {
+        background: #10b981;
+    }
+</style>

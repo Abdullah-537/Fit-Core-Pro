@@ -1,0 +1,204 @@
+﻿@{
+    ViewData["Title"] = "Mark Attendance";
+    Layout = "_TrainerLayout";
+    var members = ViewBag.Members as List<GYM_ABD.Models.Member> ?? new List<GYM_ABD.Models.Member>();
+    var todayClasses = ViewBag.TodayClasses as List<GYM_ABD.Models.Class> ?? new List<GYM_ABD.Models.Class>();
+    var selectedClass = ViewBag.SelectedClass as GYM_ABD.Models.Class;
+    var selectedClassId = ViewBag.SelectedClassId as Guid?;
+}
+
+<div class="page-header">
+    <h1>✅ Mark Attendance</h1>
+    <p>Record member attendance for classes</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Select Class Type</h3>
+    </div>
+    <div class="card-body">
+        <div class="form-group">
+            <label class="form-label">Attendance Type</label>
+            <select id="classSelector" class="form-control" onchange="handleClassChange()">
+                <option value="">-- General Gym Attendance --</option>
+                @foreach (var gymClass in todayClasses)
+                {
+                    @if (selectedClassId == gymClass.Id)
+                    {
+                        <option value="@gymClass.Id" selected>
+                            @gymClass.Name - @gymClass.ScheduleTime.ToString("HH:mm")
+                        </option>
+                    }
+                    else
+                    {
+                        <option value="@gymClass.Id">
+                            @gymClass.Name - @gymClass.ScheduleTime.ToString("HH:mm")
+                        </option>
+                    }
+                }
+            </select>
+            <small style="color: #6b7280;">
+                Select a specific class to mark attendance for enrolled members only, or leave empty for general gym attendance
+            </small>
+        </div>
+
+        @if (selectedClass != null)
+        {
+            <div class="alert alert-info" style="margin-top: 16px;">
+                <strong>📋 Class Selected:</strong> @selectedClass.Name<br />
+                <strong>⏰ Time:</strong> @selectedClass.ScheduleTime.ToString("MMM dd, yyyy - HH:mm")<br />
+                <strong>👥 Total Enrolled:</strong> @(selectedClass.Enrollments?.Count ?? 0) members<br />
+                <strong>✓ Available to Mark:</strong> @members.Count members
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card" style="margin-top: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">Attendance Form</h3>
+    </div>
+    <div class="card-body">
+        <form method="post" asp-action="MarkAttendance">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-error">@TempData["ErrorMessage"]</div>
+            }
+
+            <input type="hidden" name="classId" value="@selectedClassId" />
+
+            <div class="form-group">
+                <label class="form-label">Select Member *</label>
+                <select name="memberId" class="form-control" required>
+                    <option value="">-- Select a Member --</option>
+                    @foreach (var member in members)
+                    {
+                        var membershipStatus = member.IsActive && member.MembershipEnd > DateTime.Now ? "Active" : "Inactive";
+                        <option value="@member.Id">
+                            @member.FullName - @member.Phone (@membershipStatus)
+                        </option>
+                    }
+                </select>
+                @if (!members.Any())
+                {
+                    @if (selectedClass != null)
+                    {
+                        <small style="color: #ef4444;">
+                            No available members to mark. All enrolled members have already been marked for attendance in this class today.
+                        </small>
+                    }
+                    else
+                    {
+                        <small style="color: #ef4444;">No members assigned to you yet</small>
+                    }
+                }
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Date & Time</label>
+                <input type="text" class="form-control" value="@DateTime.Now.ToString("yyyy-MM-dd HH:mm")" disabled />
+                <small style="color: #6b7280;">Current date and time will be recorded automatically</small>
+            </div>
+
+            @if (members.Any())
+            {
+                <button type="submit" class="btn btn-primary">✓ Mark Attendance</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-primary" disabled>No Members Available</button>
+            }
+            <a href="/Trainer/Dashboard" class="btn btn-secondary">Back to Dashboard</a>
+        </form>
+    </div>
+</div>
+
+@if (members.Any())
+{
+    <div class="card" style="margin-top: 24px;">
+        <div class="card-header">
+            <h3 class="card-title">
+                @if (selectedClass != null)
+                {
+                    <text>Enrolled Members Available (@members.Count)</text>
+                }
+                else
+                {
+                    <text>Your Assigned Members (@members.Count)</text>
+                }
+            </h3>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Membership</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var member in members.Take(10))
+                        {
+                            <tr>
+                                <td><strong>@member.FullName</strong></td>
+                                <td>@member.Phone</td>
+                                <td><span class="badge badge-primary">@member.MembershipType</span></td>
+                                <td>
+                                    @if (member.IsActive && member.MembershipEnd > DateTime.Now)
+                                    {
+                                        <span class="badge badge-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-danger">Inactive</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (members.Count > 10)
+            {
+                <p style="text-align: center; color: #6b7280; margin-top: 16px;">
+                    Showing 10 of @members.Count members
+                </p>
+            }
+        </div>
+    </div>
+}
+
+<div class="card" style="margin-top: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">Quick Tips</h3>
+    </div>
+    <div class="card-body">
+        <ul style="line-height: 1.8; color: #4b5563;">
+            <li><strong>For Class Attendance:</strong> Select a class from the dropdown to see only enrolled members who haven't been marked yet today</li>
+            <li><strong>For General Gym:</strong> Leave class selection empty to mark general gym attendance for all assigned members</li>
+            <li>Members already marked for a class today won't appear in the list for that class</li>
+            <li>Attendance is recorded with the current date and time automatically</li>
+            <li>You can view attendance history in the member details page</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    function handleClassChange() {
+        const classSelector = document.getElementById('classSelector');
+        const selectedClassId = classSelector.value;
+
+        if (selectedClassId) {
+            window.location.href = `/Trainer/MarkAttendance?classId=${selectedClassId}`;
+        } else {
+            window.location.href = '/Trainer/MarkAttendance';
+        }
+    }
+</script>

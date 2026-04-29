@@ -1,0 +1,70 @@
+﻿<!-- Views/Admin/Attendance.cshtml -->
+@model List<GYM_ABD.Models.Attendance>
+@{
+    ViewData["Title"] = "Attendance Management";
+    Layout = "_AdminLayout";
+}
+
+<div class="page-header">
+    <h1>Attendance Management</h1>
+    <p>View and track member attendance</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Attendance Records</h3>
+        <input type="date" id="filterDate" class="form-control" style="width: 200px;" />
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="attendanceTable">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Member</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Duration</th>
+                        <th>Class</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var attendance in Model)
+                    {
+                        <tr>
+                            <td>@attendance.Date.ToString("MMM dd, yyyy")</td>
+                            <td><strong>@(attendance.Member?.FullName ?? "N/A")</strong></td>
+                            <td>@attendance.CheckInTime.ToString("HH:mm")</td>
+                            <td>@(attendance.CheckOutTime?.ToString("HH:mm") ?? "In Progress")</td>
+                            <td>
+                                @if (attendance.CheckOutTime.HasValue)
+                                {
+                                    var duration = attendance.CheckOutTime.Value - attendance.CheckInTime;
+                                    @($"{(int)duration.TotalHours}h {duration.Minutes}m")
+                                }
+                                else
+                                {
+                                    <span class="badge badge-success">Active</span>
+                                }
+                            </td>
+                            <td>@(attendance.Class?.Name ?? "General")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('filterDate').addEventListener('change', function(e) {
+        const selectedDate = new Date(e.target.value);
+        const rows = document.querySelectorAll('#attendanceTable tbody tr');
+
+        rows.forEach(row => {
+            const dateCell = row.cells[0].textContent;
+            const rowDate = new Date(dateCell);
+            row.style.display = (selectedDate.toDateString() === rowDate.toDateString()) ? '' : 'none';
+        });
+    });
+</script>

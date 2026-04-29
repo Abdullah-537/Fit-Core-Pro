@@ -1,0 +1,176 @@
+﻿<!-- Views/Payment/AddPayment.cshtml -->
+@using GYM_ABD.Models
+@{
+    ViewData["Title"] = "Add Payment";
+    Layout = "_AdminLayout";
+    var members = ViewBag.Members as List<Member>;
+    var plans = ViewBag.MembershipPlans as Dictionary<string, MembershipPlan>;
+}
+
+<div class="page-header">
+    <h1>💳 Add Manual Payment</h1>
+    <p>Record a payment for a member</p>
+</div>
+
+<div class="card" style="max-width: 800px;">
+    <div class="card-body">
+        <form method="post" asp-action="AddPayment" asp-controller="Payment">
+
+            <div class="form-group">
+                <label class="form-label">Select Member *</label>
+                <select name="memberId" id="memberId" class="form-control" required onchange="updateMemberInfo()">
+                    <option value="">-- Select a Member --</option>
+                    @foreach (var member in members)
+                    {
+                        <option value="@member.Id"
+                                data-name="@member.FullName"
+                                data-current-plan="@member.MembershipType"
+                                data-expires="@member.MembershipEnd.ToString("MMM dd, yyyy")">
+                            @member.FullName - @member.MembershipType (@member.MembershipEnd.ToString("MMM dd, yyyy"))
+                        </option>
+                    }
+                </select>
+            </div>
+
+            <!-- Current Member Info -->
+            <div id="memberInfo" style="display: none; padding: 16px; background: #f9fafb; border-radius: 8px; margin: 16px 0;">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div>
+                        <div style="font-size: 12px; color: #6b7280;">Current Plan</div>
+                        <div style="font-weight: 600;" id="currentPlan">-</div>
+                    </div>
+                    <div>
+                        <div style="font-size: 12px; color: #6b7280;">Expires On</div>
+                        <div style="font-weight: 600;" id="expiresOn">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Membership Plan *</label>
+                <select name="membershipType" id="membershipType" class="form-control" required onchange="updatePrice()">
+                    <option value="">-- Select Plan --</option>
+                    @foreach (var plan in plans)
+                    {
+                        <option value="@plan.Key">@plan.Key - $@plan.Value.MonthlyPrice/month</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Duration *</label>
+                <select name="durationMonths" id="duration" class="form-control" required onchange="updatePrice()">
+                    <option value="1">1 Month</option>
+                    <option value="3">3 Months (Quarterly)</option>
+                    <option value="12">12 Months (Yearly)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Payment Method *</label>
+                <select name="paymentMethod" class="form-control" required>
+                    <option value="Cash">Cash</option>
+                    <option value="Card">Card</option>
+                    <option value="Online">Online Transfer</option>
+                    <option value="Cheque">Cheque</option>
+                </select>
+            </div>
+
+            <!-- Price Display -->
+            <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 24px; border-radius: 12px; margin: 24px 0; color: white;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <div style="font-size: 14px; opacity: 0.9;">Total Amount</div>
+                        <div id="totalAmount" style="font-size: 42px; font-weight: 800;">$0.00</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div id="priceBreakdown" style="font-size: 14px; opacity: 0.9;"></div>
+                        <div id="newExpiryDate" style="font-size: 12px; opacity: 0.8; margin-top: 4px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">
+                    ✅ Record Payment
+                </button>
+                <a href="@Url.Action("Revenue", "Admin")" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    const membershipPlans = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(plans));
+
+    function updateMemberInfo() {
+        const select = document.getElementById('memberId');
+        const selectedOption = select.options[select.selectedIndex];
+
+        if (selectedOption.value) {
+            const currentPlan = selectedOption.getAttribute('data-current-plan');
+            const expires = selectedOption.getAttribute('data-expires');
+
+            document.getElementById('currentPlan').textContent = currentPlan;
+            document.getElementById('expiresOn').textContent = expires;
+            document.getElementById('memberInfo').style.display = 'block';
+
+            // Pre-select the current plan
+            document.getElementById('membershipType').value = currentPlan;
+            updatePrice();
+        } else {
+            document.getElementById('memberInfo').style.display = 'none';
+        }
+    }
+
+    function updatePrice() {
+        const planType = document.getElementById('membershipType').value;
+        const duration = parseInt(document.getElementById('duration').value);
+
+        if (!planType || !duration) {
+            document.getElementById('totalAmount').textContent = '$0.00';
+            document.getElementById('priceBreakdown').textContent = '';
+            return;
+        }
+
+        const plan = membershipPlans[planType];
+        let price = 0;
+        let priceLabel = '';
+
+        switch(duration) {
+            case 1:
+                price = plan.MonthlyPrice;
+                priceLabel = 'Monthly Rate';
+                break;
+            case 3:
+                price = plan.QuarterlyPrice;
+                const quarterlySavings = (plan.MonthlyPrice * 3 - price).toFixed(2);
+                priceLabel = 'Quarterly Rate (Save $' + quarterlySavings + ')';
+                break;
+            case 12:
+                price = plan.YearlyPrice;
+                const yearlySavings = (plan.MonthlyPrice * 12 - price).toFixed(2);
+                priceLabel = 'Yearly Rate (Save $' + yearlySavings + ')';
+                break;
+        }
+
+        document.getElementById('totalAmount').textContent = '$' + price.toFixed(2);
+        document.getElementById('priceBreakdown').textContent = priceLabel;
+
+        // Calculate new expiry date
+        const select = document.getElementById('memberId');
+        const selectedOption = select.options[select.selectedIndex];
+        if (selectedOption.value) {
+            const currentExpiry = new Date(selectedOption.getAttribute('data-expires'));
+            const now = new Date();
+            const startDate = currentExpiry > now ? currentExpiry : now;
+            const newExpiry = new Date(startDate);
+            newExpiry.setMonth(newExpiry.getMonth() + duration);
+
+            document.getElementById('newExpiryDate').textContent =
+                'New expiry: ' + newExpiry.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        }
+    }
+</script>

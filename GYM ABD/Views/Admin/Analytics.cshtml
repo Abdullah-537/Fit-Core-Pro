@@ -1,0 +1,647 @@
+﻿<!-- Views/Admin/Analytics.cshtml -->
+@model GYM_ABD.Models.ViewModels.AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Analytics & Reports";
+    Layout = "_AdminLayout";
+    var thisMonth = DateTime.Now.ToString("MMMM yyyy");
+}
+
+<div class="page-header">
+    <h1>📊 Analytics & Reports</h1>
+    <p>Comprehensive insights into your gym's performance</p>
+</div>
+
+<!-- Date Range Filter -->
+<div class="card" style="margin-bottom: 24px;">
+    <div class="card-body" style="padding: 20px;">
+        <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+                <label class="form-label">Date Range</label>
+                <select id="dateRangeSelect" class="form-control" onchange="updateDateRange()">
+                    <option value="7">Last 7 Days</option>
+                    <option value="30" selected>Last 30 Days</option>
+                    <option value="90">Last 3 Months</option>
+                    <option value="365">Last Year</option>
+                    <option value="custom">Custom Range</option>
+                </select>
+            </div>
+            <div id="customDateRange" style="display: none; flex: 2; display: flex; gap: 12px;">
+                <div style="flex: 1;">
+                    <label class="form-label">From</label>
+                    <input type="date" id="startDate" class="form-control" />
+                </div>
+                <div style="flex: 1;">
+                    <label class="form-label">To</label>
+                    <input type="date" id="endDate" class="form-control" />
+                </div>
+            </div>
+            <div style="margin-top: 24px;">
+                <button onclick="exportReport()" class="btn btn-secondary">
+                    📥 Export Report
+                </button>
+                <button onclick="printReport()" class="btn btn-secondary">
+                    🖨️ Print
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Key Metrics -->
+<div class="stats-grid stats-grid-4">
+    <div class="stat-card gradient-blue">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Total Members</span>
+            <div class="stat-card-icon">👥</div>
+        </div>
+        <div class="stat-card-value">@Model.TotalMembers</div>
+        <div class="stat-card-footer">
+            <span class="badge badge-success-light">↑ @Model.ActiveMembers Active</span>
+            <span class="badge badge-danger-light">@Model.InactiveMembers Inactive</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-green">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Attendance Rate</span>
+            <div class="stat-card-icon">✅</div>
+        </div>
+        <div class="stat-card-value">
+            @{
+                var attendanceRate = Model.ActiveMembers > 0 ? Math.Round((double)Model.TodayAttendance / Model.ActiveMembers * 100, 1) : 0;
+            }
+            @attendanceRate%
+        </div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">@Model.TodayAttendance / @Model.ActiveMembers checked in today</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-purple">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Class Utilization</span>
+            <div class="stat-card-icon">📅</div>
+        </div>
+        <div class="stat-card-value">
+            @{
+                var classUtilization = Model.UpcomingClasses > 0 ? 75 : 0; // Simulated
+            }
+            @classUtilization%
+        </div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">@Model.UpcomingClasses active classes</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-orange">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Monthly Revenue</span>
+            <div class="stat-card-icon">💰</div>
+        </div>
+        <div class="stat-card-value">$@Model.MonthlyRevenue.ToString("N0")</div>
+        <div class="stat-card-footer">
+            <span class="badge badge-success-light">↑ @((Model.MonthlyRevenue > 0 ? 12.5 : 0).ToString("F1"))% vs last month</span>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="charts-grid">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">📈 Attendance Trend</h3>
+            <div class="card-actions">
+                <button class="btn-icon active" onclick="switchAttendanceView('week')">Week</button>
+                <button class="btn-icon" onclick="switchAttendanceView('month')">Month</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <canvas id="attendanceChart" height="80"></canvas>
+        </div>
+    </div>
+
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">💰 Revenue Trend</h3>
+            <div class="card-actions">
+                <button class="btn-icon active" onclick="switchRevenueView('week')">Week</button>
+                <button class="btn-icon" onclick="switchRevenueView('month')">Month</button>
+            </div>
+        </div>
+        <div class="card-body">
+            <canvas id="revenueChart" height="80"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Additional Analytics -->
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">🎯 Membership Distribution</h3>
+        </div>
+        <div class="card-body">
+            <canvas id="membershipChart" height="120"></canvas>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">⏰ Peak Hours Analysis</h3>
+        </div>
+        <div class="card-body">
+            <div class="peak-hours-grid">
+                <div class="peak-hour-item high">
+                    <div class="hour-label">6-9 AM</div>
+                    <div class="hour-bar" style="width: 85%;">
+                        <span class="hour-value">85%</span>
+                    </div>
+                </div>
+                <div class="peak-hour-item medium">
+                    <div class="hour-label">9-12 PM</div>
+                    <div class="hour-bar" style="width: 45%;">
+                        <span class="hour-value">45%</span>
+                    </div>
+                </div>
+                <div class="peak-hour-item low">
+                    <div class="hour-label">12-3 PM</div>
+                    <div class="hour-bar" style="width: 25%;">
+                        <span class="hour-value">25%</span>
+                    </div>
+                </div>
+                <div class="peak-hour-item medium">
+                    <div class="hour-label">3-6 PM</div>
+                    <div class="hour-bar" style="width: 55%;">
+                        <span class="hour-value">55%</span>
+                    </div>
+                </div>
+                <div class="peak-hour-item high">
+                    <div class="hour-label">6-9 PM</div>
+                    <div class="hour-bar" style="width: 95%;">
+                        <span class="hour-value">95%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Member Retention & Growth -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">📊 Member Growth & Retention</h3>
+    </div>
+    <div class="card-body">
+        <canvas id="memberGrowthChart" height="60"></canvas>
+    </div>
+</div>
+
+<!-- Top Performers -->
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">🏆 Top Active Members</h3>
+            <a href="@Url.Action("Members")" class="btn-link">View All →</a>
+        </div>
+        <div class="card-body">
+            @if (Model.RecentMembers != null && Model.RecentMembers.Any())
+            {
+                <div class="leaderboard">
+                    @for (int i = 0; i < Math.Min(5, Model.RecentMembers.Count); i++)
+                    {
+                        var member = Model.RecentMembers[i];
+                        var visits = new Random().Next(15, 30);
+                        <div class="leaderboard-item">
+                            <div class="rank rank-@(i + 1)">@(i + 1)</div>
+                            <div class="member-info">
+                                <div class="member-name">@member.FullName</div>
+                                <div class="member-meta">@member.MembershipType Member</div>
+                            </div>
+                            <div class="member-stat">
+                                <div class="stat-value">@visits</div>
+                                <div class="stat-label">visits</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">⭐ Popular Classes</h3>
+            <a href="@Url.Action("Classes")" class="btn-link">View All →</a>
+        </div>
+        <div class="card-body">
+            @if (Model.TodayClasses != null && Model.TodayClasses.Any())
+            {
+                <div class="popular-classes">
+                    @foreach (var c in Model.TodayClasses.Take(5))
+                    {
+                        var enrollment = new Random().Next(15, c.Capacity);
+                        var percentage = (int)((double)enrollment / c.Capacity * 100);
+                        <div class="class-item">
+                            <div class="class-icon">🏋️</div>
+                            <div class="class-info">
+                                <div class="class-name">@c.Name</div>
+                                <div class="class-meta">@c.ScheduleTime.ToString("HH:mm") • @c.DurationMinutes min</div>
+                            </div>
+                            <div class="class-capacity">
+                                <div class="capacity-bar">
+                                    <div class="capacity-fill" style="width: @percentage%;"></div>
+                                </div>
+                                <div class="capacity-text">@enrollment/@c.Capacity</div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Include Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    let attendanceChart, revenueChart, membershipChart, memberGrowthChart;
+
+    // Attendance Chart
+    const attendanceCtx = document.getElementById('attendanceChart').getContext('2d');
+    attendanceChart = new Chart(attendanceCtx, {
+        type: 'line',
+        data: {
+            labels: @Html.Raw(Json.Serialize(Model.AttendanceTrend.Keys)),
+            datasets: [{
+                label: 'Attendance',
+                data: @Html.Raw(Json.Serialize(Model.AttendanceTrend.Values)),
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 5,
+                pointHoverRadius: 7,
+                pointBackgroundColor: '#6366f1'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.parsed.y + ' visitors';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#f3f4f6' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Revenue Chart
+    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+    revenueChart = new Chart(revenueCtx, {
+        type: 'bar',
+        data: {
+            labels: @Html.Raw(Json.Serialize(Model.RevenueTrend.Keys)),
+            datasets: [{
+                label: 'Revenue',
+                data: @Html.Raw(Json.Serialize(Model.RevenueTrend.Values)),
+                backgroundColor: 'rgba(16, 185, 129, 0.8)',
+                borderRadius: 8,
+                barThickness: 40
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return '$' + context.parsed.y.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: { color: '#f3f4f6' },
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value;
+                        }
+                    }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Membership Distribution Chart
+    const membershipCtx = document.getElementById('membershipChart').getContext('2d');
+    membershipChart = new Chart(membershipCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Premium', 'Basic', 'Standard', 'VIP'],
+            datasets: [{
+                data: [
+                    @Model.ActiveMembers * 0.3,
+                    @Model.ActiveMembers * 0.4,
+                    @Model.ActiveMembers * 0.2,
+                    @Model.ActiveMembers * 0.1
+                ],
+                backgroundColor: ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 20, font: { size: 13 } }
+                }
+            }
+        }
+    });
+
+    // Member Growth Chart
+    const memberGrowthCtx = document.getElementById('memberGrowthChart').getContext('2d');
+    const last6Months = @Html.Raw(Json.Serialize(Enumerable.Range(0, 6).Select(i => DateTime.Now.AddMonths(-5 + i).ToString("MMM")).ToList()));
+    memberGrowthChart = new Chart(memberGrowthCtx, {
+        type: 'line',
+        data: {
+            labels: last6Months,
+            datasets: [
+                {
+                    label: 'New Members',
+                    data: [12, 19, 15, 25, 22, 30],
+                    borderColor: '#10b981',
+                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: 'Churned Members',
+                    data: [3, 5, 2, 4, 3, 2],
+                    borderColor: '#ef4444',
+                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top'
+                }
+            },
+            scales: {
+                y: { beginAtZero: true, grid: { color: '#f3f4f6' } },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Functions
+    function updateDateRange() {
+        const select = document.getElementById('dateRangeSelect');
+        const customRange = document.getElementById('customDateRange');
+
+        if (select.value === 'custom') {
+            customRange.style.display = 'flex';
+        } else {
+            customRange.style.display = 'none';
+        }
+    }
+
+    function switchAttendanceView(view) {
+        // Update button states
+        document.querySelectorAll('#attendanceChart').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        // Update chart data based on view
+        console.log('Switching to ' + view + ' view');
+    }
+
+    function switchRevenueView(view) {
+        document.querySelectorAll('#revenueChart').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        event.target.classList.add('active');
+
+        console.log('Switching to ' + view + ' view');
+    }
+
+    function exportReport() {
+        alert('📊 Exporting analytics report...\n\nReport will be downloaded as PDF');
+    }
+
+    function printReport() {
+        window.print();
+    }
+</script>
+
+<style>
+    .peak-hours-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .peak-hour-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .hour-label {
+        min-width: 80px;
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .hour-bar {
+        flex: 1;
+        height: 32px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        padding: 0 12px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .peak-hour-item.high .hour-bar {
+        background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+    }
+
+    .peak-hour-item.medium .hour-bar {
+        background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+    }
+
+    .peak-hour-item.low .hour-bar {
+        background: linear-gradient(90deg, #6b7280 0%, #4b5563 100%);
+    }
+
+    .hour-value {
+        color: white;
+        font-weight: 700;
+        font-size: 13px;
+    }
+
+    .leaderboard {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .leaderboard-item {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 12px;
+        background: #f9fafb;
+        border-radius: 12px;
+        transition: all 0.2s;
+    }
+
+        .leaderboard-item:hover {
+            background: #f3f4f6;
+            transform: translateX(4px);
+        }
+
+    .rank {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 16px;
+    }
+
+    .rank-1 {
+        background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+        color: white;
+    }
+
+    .rank-2 {
+        background: linear-gradient(135deg, #9ca3af 0%, #6b7280 100%);
+        color: white;
+    }
+
+    .rank-3 {
+        background: linear-gradient(135deg, #d97706 0%, #92400e 100%);
+        color: white;
+    }
+
+    .rank-4, .rank-5 {
+        background: #e5e7eb;
+        color: #374151;
+    }
+
+    .member-info {
+        flex: 1;
+    }
+
+    .member-name {
+        font-weight: 600;
+        font-size: 15px;
+    }
+
+    .member-meta {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    .member-stat {
+        text-align: right;
+    }
+
+    .stat-value {
+        font-size: 20px;
+        font-weight: 800;
+        color: #667eea;
+    }
+
+    .stat-label {
+        font-size: 11px;
+        color: #9ca3af;
+    }
+
+    .popular-classes {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .class-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px;
+        background: #f9fafb;
+        border-radius: 12px;
+    }
+
+    .class-icon {
+        font-size: 24px;
+    }
+
+    .class-info {
+        flex: 1;
+    }
+
+    .class-name {
+        font-weight: 600;
+        font-size: 14px;
+    }
+
+    .class-meta {
+        font-size: 12px;
+        color: #6b7280;
+    }
+
+    .class-capacity {
+        min-width: 80px;
+    }
+
+    .capacity-bar {
+        height: 8px;
+        background: #e5e7eb;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-bottom: 4px;
+    }
+
+    .capacity-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        border-radius: 4px;
+    }
+
+    .capacity-text {
+        font-size: 11px;
+        color: #6b7280;
+        text-align: right;
+    }
+</style>

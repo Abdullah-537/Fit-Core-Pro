@@ -1,0 +1,87 @@
+﻿<!-- Views/Admin/Classes.cshtml -->
+@model List<GYM_ABD.Models.Class>
+@{
+    ViewData["Title"] = "Classes Management";
+    Layout = "_AdminLayout";
+}
+
+<div class="page-header">
+    <h1>Classes Management</h1>
+    <p>Create and manage gym classes</p>
+</div>
+
+<div style="margin-bottom: 24px;">
+    <a href="/Admin/CreateClass" class="btn btn-primary">+ Create New Class</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">All Classes</h3>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Class Name</th>
+                        <th>Trainer</th>
+                        <th>Schedule</th>
+                        <th>Duration</th>
+                        <th>Capacity</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var gymClass in Model)
+                    {
+                        <tr>
+                            <td><strong>@gymClass.Name</strong></td>
+                            <td>@(gymClass.Trainer?.FullName ?? "Unassigned")</td>
+                            <td>@gymClass.ScheduleTime.ToString("MMM dd, HH:mm")</td>
+                            <td>@gymClass.DurationMinutes min</td>
+                            <td>@gymClass.Capacity</td>
+                            <td>
+                                @if (gymClass.IsActive)
+                                {
+                                    <span class="badge badge-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger">Inactive</span>
+                                }
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-secondary">Edit</button>
+                                <button class="btn btn-sm btn-danger" onclick="deleteClass('@gymClass.Id')">Delete</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function deleteClass(classId) {
+        if (!confirm('Are you sure you want to delete this class?')) return;
+
+        try {
+            const response = await fetch('/Admin/DeleteClass', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: classId })
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                location.reload();
+            } else {
+                alert('Failed to delete class');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+        }
+    }
+</script>

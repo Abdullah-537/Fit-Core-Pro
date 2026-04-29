@@ -1,0 +1,574 @@
+﻿<!-- Views/Admin/Revenue.cshtml -->
+@model List<GYM_ABD.Models.Payment>
+@{
+    ViewData["Title"] = "Revenue Management";
+    Layout = "_AdminLayout";
+    
+    // Calculate statistics from database
+    var totalRevenue = Model.Where(p => p.Status == "paid").Sum(p => p.Amount);
+    var thisMonth = Model.Where(p => p.PaymentDate.Month == DateTime.Now.Month 
+                                   && p.PaymentDate.Year == DateTime.Now.Year 
+                                   && p.Status == "paid").Sum(p => p.Amount);
+    var lastMonth = Model.Where(p => p.PaymentDate.Month == DateTime.Now.AddMonths(-1).Month 
+                                   && p.PaymentDate.Year == DateTime.Now.AddMonths(-1).Year 
+                                   && p.Status == "paid").Sum(p => p.Amount);
+    var pending = Model.Where(p => p.Status == "pending").Sum(p => p.Amount);
+    var avgTransaction = Model.Any() && Model.Count(p => p.Status == "paid") > 0 
+        ? Model.Where(p => p.Status == "paid").Average(p => p.Amount) : 0;
+    var growthRate = lastMonth > 0 ? ((thisMonth - lastMonth) / lastMonth * 100) : 0;
+    
+    // Revenue by membership type
+    var revenueByType = Model.Where(p => p.Status == "paid" && p.Member != null)
+        .GroupBy(p => p.Member.MembershipType)
+        .Select(g => new { Type = g.Key, Amount = g.Sum(p => p.Amount), Count = g.Count() })
+        .OrderByDescending(x => x.Amount)
+        .ToList();
+    
+    // This month's daily revenue for chart
+    var startOfMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+    var dailyRevenue = Model.Where(p => p.PaymentDate >= startOfMonth && p.Status == "paid")
+        .GroupBy(p => p.PaymentDate.Date)
+        .Select(g => new { Date = g.Key, Amount = g.Sum(p => p.Amount) })
+        .OrderBy(x => x.Date)
+        .ToList();
+}
+
+<div class="page-header">
+    <h1>💰 Revenue Management</h1>
+    <p>Track payments, analyze financial performance, and manage transactions</p>
+</div>
+
+<!-- Action Buttons -->
+<div style="display: flex; gap: 12px; margin-bottom: 24px;">
+    <a href="/Payment/AddPayment" class="btn btn-primary">💳 Add Payment</a>
+    <button onclick="exportRevenue()" class="btn btn-secondary">📥 Export CSV</button>
+    <button onclick="window.print()" class="btn btn-secondary">🖨️ Print Report</button>
+</div>
+
+<!-- Date Filter & Export -->
+<div class="card" style="margin-bottom: 24px;">
+    <div class="card-body" style="padding: 20px;">
+        <div style="display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 200px;">
+                <label class="form-label">Time Period</label>
+                <select id="timePeriodSelect" class="form-control" onchange="filterByPeriod()">
+                    <option value="all">All Time</option>
+                    <option value="today">Today</option>
+                    <option value="week">This Week</option>
+                    <option value="month" selected>This Month</option>
+                    <option value="quarter">This Quarter</option>
+                    <option value="year">This Year</option>
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 200px;">
+                <label class="form-label">Payment Status</label>
+                <select id="statusFilter" class="form-control" onchange="filterTable()">
+                    <option value="">All Status</option>
+                    <option value="paid">Paid</option>
+                    <option value="pending">Pending</option>
+                    <option value="failed">Failed</option>
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 200px;">
+                <label class="form-label">Membership Type</label>
+                <select id="membershipFilter" class="form-control" onchange="filterTable()">
+                    <option value="">All Types</option>
+                    <option value="Basic">Basic</option>
+                    <option value="Standard">Standard</option>
+                    <option value="Premium">Premium</option>
+                    <option value="VIP">VIP</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue Stats -->
+<div class="stats-grid stats-grid-4">
+    <div class="stat-card gradient-green">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Total Revenue</span>
+            <div class="stat-card-icon">💵</div>
+        </div>
+        <div class="stat-card-value">$@totalRevenue.ToString("N2")</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">@Model.Count(p => p.Status == "paid") successful transactions</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-blue">
+        <div class="stat-card-header">
+            <span class="stat-card-title">This Month</span>
+            <div class="stat-card-icon">📊</div>
+        </div>
+        <div class="stat-card-value">$@thisMonth.ToString("N2")</div>
+        <div class="stat-card-footer">
+            <span class="badge @(growthRate >= 0 ? "badge-success-light" : "badge-danger-light")">
+                @(growthRate >= 0 ? "↑" : "↓") @Math.Abs(growthRate).ToString("F1")% vs last month
+            </span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-purple">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Pending</span>
+            <div class="stat-card-icon">⏳</div>
+        </div>
+        <div class="stat-card-value">$@pending.ToString("N2")</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">@Model.Count(p => p.Status == "pending") pending payments</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-orange">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Avg Transaction</span>
+            <div class="stat-card-icon">💳</div>
+        </div>
+        <div class="stat-card-value">$@avgTransaction.ToString("N2")</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">Per successful payment</span>
+        </div>
+    </div>
+</div>
+
+<!-- Revenue by Membership Type -->
+@if (revenueByType.Any())
+{
+    <div class="card" style="margin-bottom: 24px;">
+        <div class="card-header">
+            <h3 class="card-title">💎 Revenue by Membership Type</h3>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                @foreach (var item in revenueByType)
+                {
+                    var percentage = totalRevenue > 0 ? (item.Amount / totalRevenue * 100) : 0;
+                    <div style="padding: 20px; background: #f9fafb; border-radius: 12px; border-left: 4px solid @GetMembershipColor(item.Type);">
+                        <div style="font-size: 24px; font-weight: 800; color: @GetMembershipColor(item.Type); margin-bottom: 4px;">
+                            $@item.Amount.ToString("N2")
+                        </div>
+                        <div style="font-weight: 600; margin-bottom: 8px;">@item.Type</div>
+                        <div style="display: flex; justify-content: space-between; font-size: 13px; color: #6b7280;">
+                            <span>@item.Count payments</span>
+                            <span>@percentage.ToString("F1")%</span>
+                        </div>
+                        <div style="height: 6px; background: #e5e7eb; border-radius: 3px; margin-top: 8px; overflow: hidden;">
+                            <div style="height: 100%; background: @GetMembershipColor(item.Type); width: @percentage.ToString("F1")%;"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Revenue Charts -->
+<div class="charts-grid">
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">📈 Revenue Trend (Last 6 Months)</h3>
+        </div>
+        <div class="card-body">
+            <canvas id="revenueChart" height="80"></canvas>
+        </div>
+    </div>
+
+    <div class="card chart-card">
+        <div class="card-header">
+            <h3 class="card-title">💳 Payment Methods Distribution</h3>
+        </div>
+        <div class="card-body">
+            <canvas id="paymentMethodsChart" height="80"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Summary Cards -->
+<div class="grid-3" style="margin: 24px 0;">
+    <div class="card">
+        <div class="card-body" style="text-align: center;">
+            <div style="font-size: 48px; margin-bottom: 8px;">✅</div>
+            <div style="font-size: 28px; font-weight: 800; color: #10b981; margin-bottom: 4px;">
+                @{
+                    var successRate = Model.Count() > 0 ? (double)Model.Count(p => p.Status == "paid") / Model.Count() * 100 : 0;
+                }
+                @successRate.ToString("F1")%
+            </div>
+            <div style="color: #6b7280; font-size: 14px;">Success Rate</div>
+            <div style="font-size: 12px; color: #9ca3af; margin-top: 4px;">
+                @Model.Count(p => p.Status == "paid") of @Model.Count() transactions
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body" style="text-align: center;">
+            <div style="font-size: 48px; margin-bottom: 8px;">🔄</div>
+            <div style="font-size: 28px; font-weight: 800; color: #6366f1; margin-bottom: 4px;">
+                @Model.Count()
+            </div>
+            <div style="color: #6b7280; font-size: 14px;">Total Transactions</div>
+            <div style="font-size: 12px; color: #9ca3af; margin-top: 4px;">
+                Last 30 days: @Model.Where(p => p.PaymentDate >= DateTime.Now.AddDays(-30)).Count()
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body" style="text-align: center;">
+            <div style="font-size: 48px; margin-bottom: 8px;">📈</div>
+            <div style="font-size: 28px; font-weight: 800; color: #f59e0b; margin-bottom: 4px;">
+                $@(DateTime.Now.Day > 0 ? (thisMonth / DateTime.Now.Day).ToString("N0") : "0")
+            </div>
+            <div style="color: #6b7280; font-size: 14px;">Daily Average</div>
+            <div style="font-size: 12px; color: #9ca3af; margin-top: 4px;">
+                This month projection
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment History Table -->
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">💳 Payment History</h3>
+        <div style="display: flex; gap: 12px;">
+            <input type="text" id="searchPayments" placeholder="Search payments..." class="form-control" style="width: 250px;" />
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="paymentsTable">
+                <thead>
+                    <tr>
+                        <th>
+                            <input type="checkbox" id="selectAll" onchange="toggleSelectAll()" />
+                        </th>
+                        <th>Date</th>
+                        <th>Member</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Status</th>
+                        <th>Plan</th>
+                        <th>Duration</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var payment in Model.OrderByDescending(p => p.PaymentDate))
+                    {
+                        <tr data-status="@payment.Status" 
+                            data-date="@payment.PaymentDate.ToString("yyyy-MM-dd")"
+                            data-membership="@(payment.Member?.MembershipType ?? "")">
+                            <td>
+                                <input type="checkbox" class="payment-checkbox" value="@payment.Id" />
+                            </td>
+                            <td>
+                                <strong>@payment.PaymentDate.ToString("MMM dd, yyyy")</strong>
+                                <div style="font-size: 12px; color: #6b7280;">@payment.PaymentDate.ToString("HH:mm")</div>
+                            </td>
+                            <td>
+                                <strong>@(payment.Member?.FullName ?? "N/A")</strong>
+                                <div style="font-size: 12px; color: #6b7280;">@(payment.Member?.MembershipType ?? "")</div>
+                            </td>
+                            <td>
+                                <strong style="color: #10b981; font-size: 16px;">$@payment.Amount.ToString("N2")</strong>
+                            </td>
+                            <td>
+                                <span style="text-transform: capitalize;">@(payment.PaymentMethod ?? "N/A")</span>
+                            </td>
+                            <td>
+                                @if (payment.Status == "paid")
+                                {
+                                    <span class="badge badge-success">✓ Paid</span>
+                                }
+                                else if (payment.Status == "pending")
+                                {
+                                    <span class="badge badge-warning">⏳ Pending</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger">✗ @payment.Status</span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge" style="background: @GetMembershipColor(payment.Member?.MembershipType ?? "");">
+                                    @(payment.Member?.MembershipType ?? "N/A")
+                                </span>
+                            </td>
+                            <td>
+                                @if (payment.MembershipMonths.HasValue)
+                                {
+                                    <span class="badge badge-primary">@payment.MembershipMonths month(s)</span>
+                                }
+                                else
+                                {
+                                    <span style="color: #9ca3af;">-</span>
+                                }
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-secondary" onclick="viewPaymentDetails('@payment.Id')">
+                                    View
+                                </button>
+                                @if (payment.Status == "paid")
+                                {
+                                    <button class="btn btn-sm btn-primary" onclick="downloadInvoice('@payment.Id')">
+                                        Invoice
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Bulk Actions -->
+        <div id="bulkActions" style="display: none; margin-top: 16px; padding: 16px; background: #f9fafb; border-radius: 8px;">
+            <strong><span id="selectedCount">0</span> selected</strong>
+            <button onclick="bulkExport()" class="btn btn-sm btn-secondary" style="margin-left: 12px;">
+                Export Selected
+            </button>
+            <button onclick="bulkGenerateInvoices()" class="btn btn-sm btn-primary">
+                Generate Invoices
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Include Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    let revenueChart, paymentMethodsChart;
+
+    // Revenue Trend Chart - Last 6 Months from Database
+    const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+    const last6Months = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        Enumerable.Range(0, 6).Select(i => DateTime.Now.AddMonths(-5 + i).ToString("MMM yyyy")).ToList()
+    ));
+    const revenueData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        Enumerable.Range(0, 6).Select(i => {
+            var month = DateTime.Now.AddMonths(-5 + i);
+            return Model.Where(p => p.PaymentDate.Month == month.Month && p.PaymentDate.Year == month.Year && p.Status == "paid").Sum(p => p.Amount);
+        }).ToList()
+    ));
+
+    revenueChart = new Chart(revenueCtx, {
+        type: 'line',
+        data: {
+            labels: last6Months,
+            datasets: [{
+                label: 'Revenue',
+                data: revenueData,
+                borderColor: '#10b981',
+                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                borderWidth: 3,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 6,
+                pointHoverRadius: 8,
+                pointBackgroundColor: '#10b981'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return '$' + context.parsed.y.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: { 
+                    beginAtZero: true,
+                    grid: { color: '#f3f4f6' },
+                    ticks: {
+                        callback: function(value) {
+                            return '$' + value;
+                        }
+                    }
+                },
+                x: { grid: { display: false } }
+            }
+        }
+    });
+
+    // Payment Methods Chart - From Database
+    const methodsCtx = document.getElementById('paymentMethodsChart').getContext('2d');
+    const paymentMethods = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+        Model.Where(p => p.Status == "paid" && p.PaymentMethod != null)
+            .GroupBy(p => p.PaymentMethod)
+            .Select(g => new { Method = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count)
+            .ToList()
+    ));
+
+    const methodLabels = paymentMethods.map(m => m.Method);
+    const methodData = paymentMethods.map(m => m.Count);
+
+    paymentMethodsChart = new Chart(methodsCtx, {
+        type: 'doughnut',
+        data: {
+            labels: methodLabels,
+            datasets: [{
+                data: methodData,
+                backgroundColor: ['#10b981', '#667eea', '#f59e0b', '#ec4899', '#8b5cf6'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { padding: 20, font: { size: 13 } }
+                }
+            }
+        }
+    });
+
+    // Filter Functions
+    document.getElementById('searchPayments').addEventListener('input', filterTable);
+    document.getElementById('statusFilter').addEventListener('change', filterTable);
+    document.getElementById('membershipFilter').addEventListener('change', filterTable);
+
+    function filterTable() {
+        const searchTerm = document.getElementById('searchPayments').value.toLowerCase();
+        const statusFilter = document.getElementById('statusFilter').value;
+        const membershipFilter = document.getElementById('membershipFilter').value;
+        const rows = document.querySelectorAll('#paymentsTable tbody tr');
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            const status = row.dataset.status;
+            const membership = row.dataset.membership;
+            
+            const matchesSearch = text.includes(searchTerm);
+            const matchesStatus = !statusFilter || status === statusFilter;
+            const matchesMembership = !membershipFilter || membership === membershipFilter;
+            
+            row.style.display = (matchesSearch && matchesStatus && matchesMembership) ? '' : 'none';
+        });
+    }
+
+    function filterByPeriod() {
+        const period = document.getElementById('timePeriodSelect').value;
+        const rows = document.querySelectorAll('#paymentsTable tbody tr');
+        const now = new Date();
+        
+        rows.forEach(row => {
+            const dateStr = row.dataset.date;
+            const rowDate = new Date(dateStr);
+            let show = true;
+            
+            switch(period) {
+                case 'today':
+                    show = rowDate.toDateString() === now.toDateString();
+                    break;
+                case 'week':
+                    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+                    show = rowDate >= weekAgo;
+                    break;
+                case 'month':
+                    show = rowDate.getMonth() === now.getMonth() && rowDate.getFullYear() === now.getFullYear();
+                    break;
+                case 'quarter':
+                    const quarter = Math.floor(now.getMonth() / 3);
+                    const rowQuarter = Math.floor(rowDate.getMonth() / 3);
+                    show = quarter === rowQuarter && rowDate.getFullYear() === now.getFullYear();
+                    break;
+                case 'year':
+                    show = rowDate.getFullYear() === now.getFullYear();
+                    break;
+            }
+            
+            row.style.display = show ? '' : 'none';
+        });
+    }
+
+    // Checkbox Management
+    function toggleSelectAll() {
+        const selectAll = document.getElementById('selectAll');
+        const checkboxes = document.querySelectorAll('.payment-checkbox');
+        checkboxes.forEach(cb => {
+            if (cb.closest('tr').style.display !== 'none') {
+                cb.checked = selectAll.checked;
+            }
+        });
+        updateBulkActions();
+    }
+
+    document.querySelectorAll('.payment-checkbox').forEach(cb => {
+        cb.addEventListener('change', updateBulkActions);
+    });
+
+    function updateBulkActions() {
+        const checked = document.querySelectorAll('.payment-checkbox:checked').length;
+        const bulkActions = document.getElementById('bulkActions');
+        const selectedCount = document.getElementById('selectedCount');
+        
+        selectedCount.textContent = checked;
+        bulkActions.style.display = checked > 0 ? 'block' : 'none';
+    }
+
+    // Action Functions
+    function exportRevenue() {
+        alert('📥 Exporting revenue data to CSV...');
+        // Implement CSV export logic
+    }
+
+    function viewPaymentDetails(paymentId) {
+        alert('Viewing payment details for: ' + paymentId);
+    }
+
+    function downloadInvoice(paymentId) {
+        alert('📄 Downloading invoice for payment: ' + paymentId);
+    }
+
+    function bulkExport() {
+        const selected = Array.from(document.querySelectorAll('.payment-checkbox:checked'))
+            .map(cb => cb.value);
+        alert('📥 Exporting ' + selected.length + ' payments...');
+    }
+
+    function bulkGenerateInvoices() {
+        const selected = Array.from(document.querySelectorAll('.payment-checkbox:checked'))
+            .map(cb => cb.value);
+        alert('📄 Generating invoices for ' + selected.length + ' payments...');
+    }
+</script>
+
+<style>
+.grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+}
+
+@@media (max-width: 1024px) {
+    .grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+@functions {
+    public string GetMembershipColor(string type)
+    {
+        return type switch
+        {
+            "Basic" => "#6b7280",
+            "Standard" => "#3b82f6",
+            "Premium" => "#8b5cf6",
+            "VIP" => "#f59e0b",
+            _ => "#9ca3af"
+        };
+    }
+}

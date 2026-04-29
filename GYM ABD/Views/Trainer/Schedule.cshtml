@@ -1,0 +1,107 @@
+﻿<!-- Views/Trainer/Schedule.cshtml -->
+@model List<GYM_ABD.Models.Class>
+@{
+    ViewData["Title"] = "My Schedule";
+    Layout = "_TrainerLayout";
+}
+
+<div class="page-header">
+    <h1>⏰ My Schedule</h1>
+    <p>View your upcoming classes</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card gradient-purple">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Today's Classes</span>
+            <div class="stat-card-icon">📅</div>
+        </div>
+        <div class="stat-card-value">@Model.Count(c => c.ScheduleTime.Date == DateTime.Today)</div>
+    </div>
+
+    <div class="stat-card gradient-blue">
+        <div class="stat-card-header">
+            <span class="stat-card-title">This Week</span>
+            <div class="stat-card-icon">📆</div>
+        </div>
+        <div class="stat-card-value">@Model.Count(c => c.ScheduleTime <= DateTime.Now.AddDays(7))</div>
+    </div>
+
+    <div class="stat-card gradient-green">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Next 30 Days</span>
+            <div class="stat-card-icon">📊</div>
+        </div>
+        <div class="stat-card-value">@Model.Count(c => c.ScheduleTime <= DateTime.Now.AddDays(30))</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Upcoming Classes</h3>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Class Name</th>
+                            <th>Date & Time</th>
+                            <th>Duration</th>
+                            <th>Capacity</th>
+                            <th>Enrolled</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var gymClass in Model)
+                        {
+                            var enrolledCount = gymClass.Enrollments?.Count ?? 0;
+                            var isToday = gymClass.ScheduleTime.Date == DateTime.Today;
+
+                            <tr style="@(isToday ? "background-color: #fef3c7;" : "")">
+                                <td>
+                                    <strong>@gymClass.Name</strong>
+                                    @if (isToday)
+                                    {
+                                        <span class="badge badge-warning" style="margin-left: 8px;">Today</span>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@gymClass.ScheduleTime.ToString("ddd, MMM dd")</strong>
+                                    <div style="font-size: 12px; color: #6b7280;">@gymClass.ScheduleTime.ToString("HH:mm")</div>
+                                </td>
+                                <td>@gymClass.DurationMinutes min</td>
+                                <td>@gymClass.Capacity</td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <div class="capacity-bar" style="width: 60px;">
+                                            @{
+                                                var fillPercentage = gymClass.Capacity > 0 ? (enrolledCount * 100.0 / gymClass.Capacity) : 0;
+                                            }
+                                            <div class="capacity-fill" style="width: @fillPercentage%;"></div>
+                                        </div>
+                                        <span style="font-size: 13px; font-weight: 700;">@enrolledCount/@gymClass.Capacity</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="/Trainer/ClassDetails/@gymClass.Id" class="btn btn-sm btn-primary">View Details</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div style="text-align: center; padding: 60px 20px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">📅</div>
+                <h3 style="color: #6b7280; margin-bottom: 8px;">No Upcoming Classes</h3>
+                <p style="color: #9ca3af;">Your future classes will appear here</p>
+            </div>
+        }
+    </div>
+</div>

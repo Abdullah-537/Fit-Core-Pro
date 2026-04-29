@@ -1,0 +1,171 @@
+﻿<!-- Views/Member/Profile.cshtml -->
+@model GYM_ABD.Models.Member
+@{
+    ViewData["Title"] = "My Profile";
+    Layout = "_MemberLayout";
+}
+
+<div class="page-header">
+    <h1>👤 My Profile</h1>
+    <p>Update your personal information</p>
+</div>
+
+<div class="grid-2">
+    <!-- Personal Information Form -->
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Personal Information</h3>
+        </div>
+        <div class="card-body">
+            <form method="post" asp-action="UpdateProfile" id="profileForm">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+                }
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-error">@TempData["ErrorMessage"]</div>
+                }
+
+                <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="UserId" />
+                <input type="hidden" asp-for="CreatedAt" />
+                <input type="hidden" asp-for="IsActive" />
+                <input type="hidden" asp-for="MembershipType" />
+                <input type="hidden" asp-for="MembershipStart" />
+                <input type="hidden" asp-for="MembershipEnd" />
+                <input type="hidden" asp-for="TrainerId" />
+
+                <div class="form-group">
+                    <label asp-for="FullName" class="form-label">Full Name</label>
+                    <input asp-for="FullName" class="form-control" required />
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Email</label>
+                    <input type="email" name="Email" class="form-control" value="@ViewBag.Email" required />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Phone" class="form-label">Phone Number</label>
+                    <input asp-for="Phone" class="form-control" required />
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="Address" class="form-label">Address</label>
+                    <textarea asp-for="Address" class="form-control" rows="3" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="DateOfBirth" class="form-label">Date of Birth</label>
+                    <input asp-for="DateOfBirth" type="date" class="form-control" required />
+                </div>
+
+                <button type="submit" class="btn btn-primary">💾 Save Changes</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Password Change & Membership Info -->
+    <div>
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Change Password</h3>
+            </div>
+            <div class="card-body">
+                <form method="post" asp-action="UpdatePassword" id="passwordForm">
+                    @if (TempData["PasswordSuccess"] != null)
+                    {
+                        <div class="alert alert-success">@TempData["PasswordSuccess"]</div>
+                    }
+                    @if (TempData["PasswordError"] != null)
+                    {
+                        <div class="alert alert-error">@TempData["PasswordError"]</div>
+                    }
+
+                    <div class="form-group">
+                        <label class="form-label">New Password</label>
+                        <input type="password"
+                               name="NewPassword"
+                               id="newPassword"
+                               class="form-control"
+                               placeholder="Enter new password"
+                               required
+                               minlength="6" />
+                        <small style="color: #6b7280;">Minimum 6 characters</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Confirm Password</label>
+                        <input type="password"
+                               name="ConfirmPassword"
+                               id="confirmPassword"
+                               class="form-control"
+                               placeholder="Re-enter new password"
+                               required
+                               minlength="6" />
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">🔒 Update Password</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Membership Info Card -->
+        <div class="card" style="margin-top: 24px;">
+            <div class="card-header">
+                <h3 class="card-title">Membership Information</h3>
+            </div>
+            <div class="card-body">
+                <div style="display: grid; gap: 16px;">
+                    <div>
+                        <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Membership Type</label>
+                        <span class="badge badge-primary" style="font-size: 14px;">@Model.MembershipType</span>
+                    </div>
+                    <div>
+                        <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Status</label>
+                        @if (Model.IsActive && Model.MembershipEnd > DateTime.Now)
+                        {
+                            <span class="badge badge-success">Active</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-danger">Expired</span>
+                        }
+                    </div>
+                    <div>
+                        <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Start Date</label>
+                        <p style="color: #6b7280;">@Model.MembershipStart.ToString("MMMM dd, yyyy")</p>
+                    </div>
+                    <div>
+                        <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Expiry Date</label>
+                        <p style="color: #6b7280;">@Model.MembershipEnd.ToString("MMMM dd, yyyy")</p>
+                    </div>
+                    @if (Model.MembershipEnd > DateTime.Now)
+                    {
+                        var daysLeft = (Model.MembershipEnd - DateTime.Now).Days;
+                        <div>
+                            <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Days Remaining</label>
+                            <p style="color: @(daysLeft < 7 ? "#ef4444" : daysLeft < 30 ? "#f59e0b" : "#10b981"); font-weight: 700; font-size: 18px;">
+                                @daysLeft days
+                            </p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Client-side password match validation
+    document.getElementById('passwordForm')?.addEventListener('submit', function(e) {
+        const newPassword = document.getElementById('newPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+
+        if (newPassword !== confirmPassword) {
+            e.preventDefault();
+            alert('Passwords do not match!');
+        }
+    });
+</script>

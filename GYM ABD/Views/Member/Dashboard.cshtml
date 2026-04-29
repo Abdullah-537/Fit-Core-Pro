@@ -1,0 +1,173 @@
+﻿<!-- Views/Member/Dashboard.cshtml -->
+@model GYM_ABD.Models.ViewModels.MemberDashboardViewModel
+@{
+    ViewData["Title"] = "Member Dashboard";
+    Layout = "_MemberLayout";
+}
+
+<div class="page-header">
+    <h1>Welcome back, @Model.MemberInfo.FullName!</h1>
+    <p>Track your fitness journey and stay updated</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Membership Status</span>
+            <div class="stat-card-icon" style="background: #d1fae5;">✅</div>
+        </div>
+        <div class="stat-card-value" style="font-size: 24px;">@Model.MembershipStatus</div>
+        <div class="stat-card-change">@Model.DaysUntilExpiry days remaining</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">This Month</span>
+            <div class="stat-card-icon" style="background: #dbeafe;">📊</div>
+        </div>
+        <div class="stat-card-value">@Model.AttendanceThisMonth</div>
+        <div class="stat-card-change">Gym visits</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Enrolled Classes</span>
+            <div class="stat-card-icon" style="background: #fef3c7;">📅</div>
+        </div>
+        <div class="stat-card-value">@Model.EnrolledClassesCount</div>
+        <div class="stat-card-change">Active enrollments</div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Your Trainer</span>
+            <div class="stat-card-icon" style="background: #e0e7ff;">💪</div>
+        </div>
+        <div class="stat-card-value" style="font-size: 18px;">
+            @if (Model.AssignedTrainer != null)
+            {
+                @Model.AssignedTrainer.FullName
+            }
+            else
+            {
+                <span style="font-size: 16px; color: #6b7280;">Not assigned</span>
+            }
+        </div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px; margin-bottom: 24px;">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Upcoming Classes</h3>
+            <a href="/Member/Classes" class="btn btn-sm btn-primary">Browse All</a>
+        </div>
+        <div class="card-body">
+            @if (Model.UpcomingClasses != null && Model.UpcomingClasses.Any())
+            {
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Class</th>
+                            <th>Date & Time</th>
+                            <th>Trainer</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var c in Model.UpcomingClasses)
+                        {
+                            <tr>
+                                <td><strong>@c.Name</strong></td>
+                                <td>@c.ScheduleTime.ToString("MMM dd, HH:mm")</td>
+                                <td>@(c.Trainer?.FullName ?? "TBA")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            else
+            {
+                <p style="text-align: center; color: #6b7280; padding: 40px;">
+                    No upcoming classes. <a href="/Member/Classes" style="color: var(--primary);">Browse available classes</a>
+                </p>
+            }
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Membership Info</h3>
+        </div>
+        <div class="card-body">
+            <div style="margin-bottom: 20px;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Type</div>
+                <div style="font-weight: 600;">@Model.MemberInfo.MembershipType</div>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Started</div>
+                <div style="font-weight: 600;">@Model.MemberInfo.MembershipStart.ToString("MMM dd, yyyy")</div>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Expires</div>
+                <div style="font-weight: 600;">@Model.MemberInfo.MembershipEnd.ToString("MMM dd, yyyy")</div>
+            </div>
+            @if (Model.LastPayment != null)
+            {
+                <div style="padding-top: 16px; border-top: 1px solid var(--border);">
+                    <div style="font-size: 12px; color: #6b7280; margin-bottom: 4px;">Last Payment</div>
+                    <div style="font-weight: 600;">$@Model.LastPayment.Amount.ToString("N2")</div>
+                    <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">
+                        @Model.LastPayment.PaymentDate.ToString("MMM dd, yyyy")
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Recent Attendance</h3>
+        <a href="/Member/Attendance" class="btn btn-sm btn-secondary">View All</a>
+    </div>
+    <div class="card-body">
+        @if (Model.RecentAttendance != null && Model.RecentAttendance.Any())
+        {
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Check In</th>
+                        <th>Check Out</th>
+                        <th>Duration</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.RecentAttendance)
+                    {
+                        <tr>
+                            <td>@a.Date.ToString("MMM dd, yyyy")</td>
+                            <td>@a.CheckInTime.ToString("HH:mm")</td>
+                            <td>@(a.CheckOutTime?.ToString("HH:mm") ?? "-")</td>
+                            <td>
+                                @if (a.CheckOutTime.HasValue)
+                                {
+                                    var duration = a.CheckOutTime.Value - a.CheckInTime;
+                                    @($"{(int)duration.TotalHours}h {duration.Minutes}m")
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <p style="text-align: center; color: #6b7280; padding: 20px;">No recent attendance records</p>
+        }
+    </div>
+</div>

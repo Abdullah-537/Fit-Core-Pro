@@ -1,0 +1,111 @@
+﻿<!-- Views/Admin/EditMember.cshtml -->
+@model GYM_ABD.Models.Member
+@{
+    ViewData["Title"] = "Edit Member";
+    Layout = "_AdminLayout";
+}
+
+<div class="page-header">
+    <h1>Edit Member</h1>
+    <p>Update member information and membership details</p>
+</div>
+
+<div class="card" style="max-width: 800px;">
+    <div class="card-body">
+        <form method="post" asp-action="EditMember">
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="UserId" />
+            <input type="hidden" asp-for="CreatedAt" />
+            <input type="hidden" asp-for="DateOfBirth" />
+
+            <div asp-validation-summary="ModelOnly" class="alert alert-error"></div>
+
+            <h3 style="margin-bottom: 20px; font-size: 18px; font-weight: 700; color: #374151;">Personal Information</h3>
+
+            <div class="form-group">
+                <label asp-for="FullName" class="form-label">Full Name</label>
+                <input asp-for="FullName" class="form-control" required />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Phone" class="form-label">Phone Number</label>
+                <input asp-for="Phone" class="form-control" type="tel" />
+                <span asp-validation-for="Phone" class="text-danger"></span>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="Address" class="form-label">Address</label>
+                <textarea asp-for="Address" class="form-control" rows="2"></textarea>
+                <span asp-validation-for="Address" class="text-danger"></span>
+            </div>
+
+            <hr style="margin: 32px 0; border: none; border-top: 1px solid #e5e7eb;" />
+
+            <h3 style="margin-bottom: 20px; font-size: 18px; font-weight: 700; color: #374151;">Membership Details</h3>
+
+            <div class="form-group">
+                <label asp-for="MembershipType" class="form-label">Membership Type</label>
+                <select asp-for="MembershipType" class="form-control">
+                    <option value="Basic">Basic</option>
+                    <option value="Standard">Standard</option>
+                    <option value="Premium">Premium</option>
+                    <option value="VIP">VIP</option>
+                </select>
+                <span asp-validation-for="MembershipType" class="text-danger"></span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="form-group">
+                    <label asp-for="MembershipStart" class="form-label">Membership Start</label>
+                    <input asp-for="MembershipStart" class="form-control" type="date" />
+                    <span asp-validation-for="MembershipStart" class="text-danger"></span>
+                </div>
+
+                <div class="form-group">
+                    <label asp-for="MembershipEnd" class="form-label">Membership End</label>
+                    <input asp-for="MembershipEnd" class="form-control" type="date" />
+                    <span asp-validation-for="MembershipEnd" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label asp-for="TrainerId" class="form-label">Assigned Trainer</label>
+                <select asp-for="TrainerId" class="form-control">
+                    <option value="">No Trainer</option>
+                    @foreach (var trainer in ViewBag.Trainers as List<GYM_ABD.Models.Trainer>)
+                    {
+                        <option value="@trainer.Id">@trainer.FullName - @trainer.Specialization</option>
+                    }
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">
+                    <input type="checkbox" asp-for="IsActive" style="margin-right: 8px;" />
+                    Active Membership
+                </label>
+                <div style="font-size: 13px; color: #6b7280; margin-top: 4px;">
+                    Uncheck to deactivate this member's account
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; margin-top: 32px;">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a href="@Url.Action("Members")" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Format dates for input fields
+    document.addEventListener('DOMContentLoaded', function() {
+        const dateInputs = document.querySelectorAll('input[type="date"]');
+        dateInputs.forEach(input => {
+            if (input.value && input.value.includes('T')) {
+                input.value = input.value.split('T')[0];
+            }
+        });
+    });
+</script>

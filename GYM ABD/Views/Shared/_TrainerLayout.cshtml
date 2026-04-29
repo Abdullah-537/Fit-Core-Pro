@@ -1,0 +1,41 @@
+﻿<!-- Views/Shared/_TrainerLayout.cshtml -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Trainer Dashboard</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2>🏋️ Trainer Portal</h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/Trainer/Dashboard" class="nav-item">📊 Dashboard</a>
+                <a href="/Trainer/MyMembers" class="nav-item">👥 My Members</a>
+                <a href="/Trainer/Schedule" class="nav-item">⏰ Schedule</a>
+                <a href="/Trainer/MarkAttendance" class="nav-item">✅ Mark Attendance</a>
+                <a href="/Trainer/Profile" class="nav-item">👤 Profile</a>
+                <a href="/Account/Logout" class="nav-item">🚪 Logout</a>
+            </nav>
+        </aside>
+        <main class="main-content">
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success">@TempData["SuccessMessage"]</div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-error">@TempData["ErrorMessage"]</div>
+            }
+            @RenderBody()
+        </main>
+    </div>
+    <script src="~/js/site.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

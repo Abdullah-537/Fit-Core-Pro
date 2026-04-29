@@ -1,0 +1,83 @@
+﻿<!-- Views/Admin/Trainers.cshtml -->
+@model List<GYM_ABD.Models.Trainer>
+@{
+    ViewData["Title"] = "Trainers Management";
+    Layout = "_AdminLayout";
+}
+
+<div class="page-header">
+    <h1>Trainers Management</h1>
+    <p>View and manage all gym trainers</p>
+</div>
+
+<div style="margin-bottom: 24px;">
+    <a href="@Url.Action("CreateTrainer")" class="btn btn-primary">+ Add New Trainer</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">All Trainers</h3>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Phone</th>
+                        <th>Specialization</th>
+                        <th>Assigned Members</th>
+                        <th>Status</th>
+                        <th>Joined</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var trainer in Model)
+                    {
+                        <tr>
+                            <td><strong>@trainer.FullName</strong></td>
+                            <td>@trainer.Phone</td>
+                            <td>@trainer.Specialization</td>
+                            <td>
+                                @if (trainer.AssignedMembers != null && trainer.AssignedMembers.Any())
+                                {
+                                    <span class="badge badge-primary">@trainer.AssignedMembers.Count members</span>
+                                }
+                                else
+                                {
+                                    <span style="color: #9ca3af; font-size: 13px;">No members</span>
+                                }
+                            </td>
+                            <td>
+                                @if (trainer.IsActive)
+                                {
+                                    <span class="badge badge-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger">Inactive</span>
+                                }
+                            </td>
+                            <td>@trainer.CreatedAt.ToString("MMM dd, yyyy")</td>
+                            <td>
+                                <a href="@Url.Action("EditTrainer", new { id = trainer.Id })" class="btn btn-sm btn-primary">
+                                    Edit
+                                </a>
+                                <button class="btn btn-sm btn-secondary" onclick="viewTrainerDetails('@trainer.Id')">
+                                    View Details
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    function viewTrainerDetails(trainerId) {
+        alert('Trainer details view - coming soon!');
+    }
+</script>

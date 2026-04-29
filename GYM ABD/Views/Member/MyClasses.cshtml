@@ -1,0 +1,127 @@
+﻿<!-- Views/Member/MyClasses.cshtml -->
+@model List<GYM_ABD.Models.ClassEnrollment>
+@{
+    ViewData["Title"] = "My Classes";
+    Layout = "_MemberLayout";
+}
+
+<div class="page-header">
+    <h1>📚 My Enrolled Classes</h1>
+    <p>Manage your class enrollments</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card gradient-blue">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Total Enrollments</span>
+            <div class="stat-card-icon">📚</div>
+        </div>
+        <div class="stat-card-value">@Model.Count</div>
+    </div>
+
+    <div class="stat-card gradient-green">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Upcoming Classes</span>
+            <div class="stat-card-icon">⏰</div>
+        </div>
+        <div class="stat-card-value">@Model.Count(e => e.Class.ScheduleTime > DateTime.Now)</div>
+    </div>
+
+    <div class="stat-card gradient-orange">
+        <div class="stat-card-header">
+            <span class="stat-card-title">This Week</span>
+            <div class="stat-card-icon">📆</div>
+        </div>
+        <div class="stat-card-value">@Model.Count(e => e.Class.ScheduleTime >= DateTime.Now && e.Class.ScheduleTime <= DateTime.Now.AddDays(7))</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Your Enrolled Classes</h3>
+        <a href="/Member/Classes" class="btn btn-sm btn-primary">Browse More Classes</a>
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Class Name</th>
+                            <th>Trainer</th>
+                            <th>Schedule</th>
+                            <th>Duration</th>
+                            <th>Enrolled On</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var enrollment in Model.OrderBy(e => e.Class.ScheduleTime))
+                        {
+                            var isPast = enrollment.Class.ScheduleTime < DateTime.Now;
+                            var isToday = enrollment.Class.ScheduleTime.Date == DateTime.Today;
+
+                            <tr>
+                                <td>
+                                    <strong style="font-size: 15px;">@enrollment.Class.Name</strong>
+                                    <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">@enrollment.Class.Description</div>
+                                </td>
+                                <td>@(enrollment.Class.Trainer?.FullName ?? "TBA")</td>
+                                <td>
+                                    <strong>@enrollment.Class.ScheduleTime.ToString("MMM dd, yyyy")</strong>
+                                    <div style="font-size: 12px; color: #6b7280;">@enrollment.Class.ScheduleTime.ToString("HH:mm")</div>
+                                    @if (isToday)
+                                    {
+                                        <span class="badge badge-warning" style="margin-top: 4px;">Today</span>
+                                    }
+                                    else if (isPast)
+                                    {
+                                        <span class="badge badge-danger" style="margin-top: 4px;">Past</span>
+                                    }
+                                </td>
+                                <td>@enrollment.Class.DurationMinutes min</td>
+                                <td>@enrollment.EnrolledAt.ToString("MMM dd, yyyy")</td>
+                                <td>
+                                    @if (enrollment.Class.IsActive)
+                                    {
+                                        <span class="badge badge-success">Active</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-danger">Cancelled</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!isPast && enrollment.Class.IsActive)
+                                    {
+                                        <form method="post" asp-action="UnenrollFromClass" style="display: inline;">
+                                            <input type="hidden" name="enrollmentId" value="@enrollment.Id" />
+                                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to unenroll from this class?')">
+                                                Leave Class
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #9ca3af; font-size: 13px;">Completed</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div style="text-align: center; padding: 60px 20px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">📚</div>
+                <h3 style="color: #6b7280; margin-bottom: 8px;">No Classes Enrolled</h3>
+                <p style="color: #9ca3af; margin-bottom: 24px;">Start your fitness journey by enrolling in classes</p>
+                <a href="/Member/Classes" class="btn btn-primary">Browse Available Classes</a>
+            </div>
+        }
+    </div>
+</div>

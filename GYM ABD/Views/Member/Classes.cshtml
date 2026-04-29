@@ -1,0 +1,272 @@
+﻿<!-- Views/Member/Classes.cshtml -->
+@model List<GYM_ABD.Models.Class>
+@{
+    ViewData["Title"] = "Available Classes";
+    Layout = "_MemberLayout";
+}
+
+<div class="page-header">
+    <h1>📚 Available Classes</h1>
+    <p>Browse and enroll in gym classes</p>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card gradient-blue">
+        <div class="stat-card-header">
+            <span class="stat-card-title">Total Classes</span>
+            <div class="stat-card-icon">📚</div>
+        </div>
+        <div class="stat-card-value">@Model.Count</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">Available to enroll</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-green">
+        <div class="stat-card-header">
+            <span class="stat-card-title">You're Enrolled</span>
+            <div class="stat-card-icon">✅</div>
+        </div>
+        <div class="stat-card-value">@((ViewBag.EnrolledClassIds as List<Guid>)?.Count ?? 0)</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">Active enrollments</span>
+        </div>
+    </div>
+
+    <div class="stat-card gradient-orange">
+        <div class="stat-card-header">
+            <span class="stat-card-title">This Week</span>
+            <div class="stat-card-icon">📆</div>
+        </div>
+        <div class="stat-card-value">@Model.Count(c => c.ScheduleTime >= DateTime.Now && c.ScheduleTime <= DateTime.Now.AddDays(7))</div>
+        <div class="stat-card-footer">
+            <span class="stat-card-label">Classes available</span>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">All Classes</h3>
+        <input type="text" id="searchClasses" placeholder="Search classes..." class="form-control" style="width: 250px;" />
+    </div>
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table id="classesTable">
+                    <thead>
+                        <tr>
+                            <th>Class Name</th>
+                            <th>Trainer</th>
+                            <th>Date & Time</th>
+                            <th>Duration</th>
+                            <th>Capacity</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var gymClass in Model.OrderBy(c => c.ScheduleTime))
+                        {
+                            var isEnrolled = ((List<Guid>)ViewBag.EnrolledClassIds).Contains(gymClass.Id);
+                            var enrolledCount = gymClass.Enrollments?.Count ?? 0;
+                            var isFull = enrolledCount >= gymClass.Capacity;
+                            var isPast = gymClass.ScheduleTime < DateTime.Now;
+                            var isToday = gymClass.ScheduleTime.Date == DateTime.Today;
+
+                            <tr>
+                                <td>
+                                    <strong style="font-size: 15px;">@gymClass.Name</strong>
+                                    @if (!string.IsNullOrEmpty(gymClass.Description))
+                                    {
+                                        <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">@gymClass.Description</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (gymClass.Trainer != null)
+                                    {
+                                        <span>@gymClass.Trainer.FullName</span>
+                                        @if (!string.IsNullOrEmpty(gymClass.Trainer.Specialization))
+                                        {
+                                            <div style="font-size: 12px; color: #6b7280;">@gymClass.Trainer.Specialization</div>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #9ca3af;">TBA</span>
+                                    }
+                                </td>
+                                <td>
+                                    <strong>@gymClass.ScheduleTime.ToString("MMM dd, yyyy")</strong>
+                                    <div style="font-size: 12px; color: #6b7280;">@gymClass.ScheduleTime.ToString("HH:mm")</div>
+                                    @if (isToday)
+                                    {
+                                        <span class="badge badge-warning" style="margin-top: 4px; font-size: 11px;">Today</span>
+                                    }
+                                </td>
+                                <td>@gymClass.DurationMinutes min</td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span style="font-weight: 600;">@enrolledCount/@gymClass.Capacity</span>
+                                        <div class="capacity-bar" style="width: 60px;">
+                                            @{
+                                                var fillPercentage = gymClass.Capacity > 0 ? (enrolledCount * 100.0 / gymClass.Capacity) : 0;
+                                            }
+                                            <div class="capacity-fill" style="width: @fillPercentage%;"></div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (isPast)
+                                    {
+                                        <span class="badge badge-danger">Past</span>
+                                    }
+                                    else if (isEnrolled)
+                                    {
+                                        <span class="badge badge-success">Enrolled</span>
+                                    }
+                                    else if (isFull)
+                                    {
+                                        <span class="badge badge-warning">Full</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-primary">Available</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (isPast)
+                                    {
+                                        <span style="color: #9ca3af; font-size: 13px;">-</span>
+                                    }
+                                    else if (isEnrolled)
+                                    {
+                                        <button class="btn btn-sm btn-danger" onclick="unenrollClass('@gymClass.Id')" id="btn-@gymClass.Id">
+                                            Leave Class
+                                        </button>
+                                    }
+                                    else if (isFull)
+                                    {
+                                        <button class="btn btn-sm btn-secondary" disabled>
+                                            Class Full
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-primary" onclick="enrollClass('@gymClass.Id')" id="btn-@gymClass.Id">
+                                            Enroll Now
+                                        </button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div style="text-align: center; padding: 60px 20px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">📚</div>
+                <h3 style="color: #6b7280; margin-bottom: 8px;">No Classes Available</h3>
+                <p style="color: #9ca3af;">Check back later for new classes</p>
+            </div>
+        }
+    </div>
+</div>
+
+<script>
+    // Search functionality
+    document.getElementById('searchClasses').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const rows = document.querySelectorAll('#classesTable tbody tr');
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchTerm) ? '' : 'none';
+        });
+    });
+
+    // Enroll in class
+    async function enrollClass(classId) {
+        const btn = document.getElementById('btn-' + classId);
+        const originalText = btn.innerHTML;
+
+        // Disable button and show loading
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Enrolling...';
+
+        try {
+            const response = await fetch('/Member/EnrollClass', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                },
+                body: JSON.stringify({ classId: classId })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // Show success message
+                alert('✅ ' + result.message);
+                // Reload page to update UI
+                location.reload();
+            } else {
+                alert('❌ ' + result.message);
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('❌ Error enrolling in class. Please try again.');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    }
+
+    // Unenroll from class
+    async function unenrollClass(classId) {
+        if (!confirm('Are you sure you want to leave this class?')) {
+            return;
+        }
+
+        const btn = document.getElementById('btn-' + classId);
+        const originalText = btn.innerHTML;
+
+        // Disable button and show loading
+        btn.disabled = true;
+        btn.innerHTML = '⏳ Processing...';
+
+        try {
+            const response = await fetch('/Member/UnenrollClass', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'RequestVerificationToken': document.querySelector('input[name="__RequestVerificationToken"]')?.value
+                },
+                body: JSON.stringify({ classId: classId })
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                // Show success message
+                alert('✅ ' + result.message);
+                // Reload page to update UI
+                location.reload();
+            } else {
+                alert('❌ ' + result.message);
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('❌ Error leaving class. Please try again.');
+            btn.disabled = false;
+            btn.innerHTML = originalText;
+        }
+    }
+</script>

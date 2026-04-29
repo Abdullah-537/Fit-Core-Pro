@@ -1,0 +1,147 @@
+﻿<!-- Views/Trainer/MemberDetails.cshtml -->
+@model GYM_ABD.Models.Member
+@{
+    ViewData["Title"] = "Member Details";
+    Layout = "_TrainerLayout";
+    var attendance = ViewBag.Attendance as List<GYM_ABD.Models.Attendance> ?? new List<GYM_ABD.Models.Attendance>();
+}
+
+<div class="page-header">
+    <h1>👤 @Model.FullName</h1>
+    <p>Member Profile & Attendance History</p>
+</div>
+
+<div class="grid-2">
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Personal Information</h3>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; gap: 16px;">
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Full Name</label>
+                    <p style="color: #6b7280;">@Model.FullName</p>
+                </div>
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Phone</label>
+                    <p style="color: #6b7280;">@Model.Phone</p>
+                </div>
+              
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Member Since</label>
+                    <p style="color: #6b7280;">@Model.CreatedAt.ToString("MMMM dd, yyyy")</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3 class="card-title">Membership Details</h3>
+        </div>
+        <div class="card-body">
+            <div style="display: grid; gap: 16px;">
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Membership Type</label>
+                    <p><span class="badge badge-primary">@Model.MembershipType</span></p>
+                </div>
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Status</label>
+                    <p>
+                        @if (Model.IsActive && Model.MembershipEnd > DateTime.Now)
+                        {
+                            <span class="badge badge-success">Active</span>
+                        }
+                        else if (Model.MembershipEnd <= DateTime.Now)
+                        {
+                            <span class="badge badge-warning">Expired</span>
+                        }
+                        else
+                        {
+                            <span class="badge badge-danger">Inactive</span>
+                        }
+                    </p>
+                </div>
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Membership Period</label>
+                    <p style="color: #6b7280;">
+                        @Model.MembershipStart.ToString("MMM dd, yyyy") - @Model.MembershipEnd.ToString("MMM dd, yyyy")
+                    </p>
+                </div>
+                <div>
+                    <label style="font-weight: 600; color: #374151; display: block; margin-bottom: 4px;">Days Remaining</label>
+                    <p style="color: #6b7280; font-weight: 700;">
+                        @{
+                            var daysLeft = (Model.MembershipEnd - DateTime.Now).Days;
+                            var color = daysLeft < 7 ? "#ef4444" : daysLeft < 30 ? "#f59e0b" : "#10b981";
+                        }
+                        <span style="color: @color;">@(daysLeft > 0 ? daysLeft : 0) days</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card" style="margin-top: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">Attendance History</h3>
+        <span class="badge badge-primary">@attendance.Count Total Check-ins</span>
+    </div>
+    <div class="card-body">
+        @if (attendance.Any())
+        {
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Check-in Time</th>
+                            <th>Class</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var att in attendance.Take(20))
+                        {
+                            <tr>
+                                <td><strong>@att.Date.ToString("MMM dd, yyyy")</strong></td>
+                                <td>@att.CheckInTime.ToString("HH:mm")</td>
+                                <td>
+                                    @if (att.Class != null)
+                                    {
+                                        <span>@att.Class.Name</span>
+                                    }
+                                    else
+                                    {
+                                        <span style="color: #9ca3af;">General Gym</span>
+                                    }
+                                </td>
+                                <td><span class="badge badge-success">Present</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            @if (attendance.Count > 20)
+            {
+                <p style="text-align: center; color: #6b7280; margin-top: 16px;">
+                    Showing 20 of @attendance.Count records
+                </p>
+            }
+        }
+        else
+        {
+            <div style="text-align: center; padding: 40px 20px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">📋</div>
+                <h3 style="color: #6b7280; margin-bottom: 8px;">No Attendance Records</h3>
+                <p style="color: #9ca3af;">Attendance history will appear here</p>
+            </div>
+        }
+    </div>
+</div>
+
+<div style="margin-top: 24px;">
+    <a href="/Trainer/MyMembers" class="btn btn-secondary">← Back to Members</a>
+    <a href="/Trainer/MarkAttendance" class="btn btn-primary">Mark Attendance</a>
+</div>

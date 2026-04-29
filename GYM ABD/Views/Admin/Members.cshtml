@@ -1,0 +1,211 @@
+﻿<!-- Views/Admin/Members.cshtml -->
+@model List<GYM_ABD.Models.Member>
+@{
+    ViewData["Title"] = "Members Management";
+    Layout = "_AdminLayout";
+}
+
+<div class="page-header">
+    <h1>Members Management</h1>
+    <p>Manage all gym members and their details</p>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">All Members</h3>
+        <div style="display: flex; gap: 12px;">
+            <input type="text" id="searchMembers" placeholder="Search members..." class="form-control" style="width: 250px;" />
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table id="membersTable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Membership</th>
+                        <th>Trainer</th>
+                        <th>Status</th>
+                        <th>Expires</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var member in Model)
+                    {
+                        <tr>
+                            <td><strong>@member.FullName</strong></td>
+                            <td style="font-size: 13px;">@member.UserId</td>
+                            <td>@member.Phone</td>
+                            <td><span class="badge badge-primary">@member.MembershipType</span></td>
+                            <td>
+                                @if (member.Trainer != null)
+                                {
+                                    <span style="font-size: 13px;">@member.Trainer.FullName</span>
+                                }
+                                else
+                                {
+                                    <span style="color: #9ca3af; font-size: 13px;">Not assigned</span>
+                                }
+                            </td>
+                            <td>
+                                @if (member.IsActive)
+                                {
+                                    <span class="badge badge-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger">Inactive</span>
+                                }
+                            </td>
+                            <td>@member.MembershipEnd.ToString("MMM dd, yyyy")</td>
+                            <td>
+                                <button class="btn btn-sm btn-secondary" onclick="toggleMemberStatus('@member.Id')">
+                                    @(member.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                                <button class="btn btn-sm btn-primary" onclick="openAssignTrainer('@member.Id', '@(member.TrainerId?.ToString() ?? "")')">
+                                    Assign Trainer
+                                </button>
+                                <a href="@Url.Action("EditMember", new { id = member.Id })" class="btn btn-sm btn-secondary">
+                                    Edit
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Trainer Modal -->
+<div id="assignTrainerModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: 12px; padding: 32px; max-width: 500px; width: 90%;">
+        <h2 style="margin-bottom: 24px; font-size: 24px; font-weight: 700;">Assign Trainer</h2>
+
+        <div class="form-group">
+            <label class="form-label">Select Trainer</label>
+            <select id="trainerSelect" class="form-control">
+                <option value="">No Trainer (Unassign)</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 24px;">
+            <button onclick="assignTrainer()" class="btn btn-primary" style="flex: 1;">Assign</button>
+            <button onclick="closeModal()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentMemberId = null;
+    let trainers = [];
+
+    // Load trainers on page load
+    window.addEventListener('DOMContentLoaded', async function() {
+        try {
+            const response = await fetch('/Admin/GetTrainersList');
+            const result = await response.json();
+            if (result.success) {
+                trainers = result.data;
+            }
+        } catch (error) {
+            console.error('Error loading trainers:', error);
+        }
+    });
+
+    // Search functionality
+    document.getElementById('searchMembers').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        const rows = document.querySelectorAll('#membersTable tbody tr');
+
+        rows.forEach(row => {
+            const text = row.textContent.toLowerCase();
+            row.style.display = text.includes(searchTerm) ? '' : 'none';
+        });
+    });
+
+    async function toggleMemberStatus(memberId) {
+        if (!confirm('Are you sure you want to change this member\'s status?')) return;
+
+        try {
+            const response = await fetch('/Admin/ToggleMemberStatus', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: memberId })
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                location.reload();
+            } else {
+                alert('Failed to update member status');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('An error occurred');
+        }
+    }
+
+    function openAssignTrainer(memberId, currentTrainerId) {
+        currentMemberId = memberId;
+
+        // Populate trainer dropdown
+        const select = document.getElementById('trainerSelect');
+        select.innerHTML = '<option value="">No Trainer (Unassign)</option>';
+
+        trainers.forEach(trainer => {
+            const option = document.createElement('option');
+            option.value = trainer.id;
+            option.textContent = `${trainer.name} - ${trainer.specialization}`;
+            if (trainer.id === currentTrainerId) {
+                option.selected = true;
+            }
+            select.appendChild(option);
+        });
+
+        // Show modal
+        const modal = document.getElementById('assignTrainerModal');
+        modal.style.display = 'flex';
+    }
+
+    function closeModal() {
+        document.getElementById('assignTrainerModal').style.display = 'none';
+        currentMemberId = null;
+    }
+
+    async function assignTrainer() {
+        const trainerId = document.getElementById('trainerSelect').value;
+
+        try {
+            const response = await fetch('/Admin/AssignTrainer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    memberId: currentMemberId,
+                    trainerId: trainerId || null
+                })
+            });
+
+            const result = await response.json();
+            if (result.success) {
+                alert('✅ Trainer assigned successfully!');
+                location.reload();
+            } else {
+                alert('❌ Failed to assign trainer');
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('❌ An error occurred');
+        }
+    }
+
+    // Close modal when clicking outside
+    document.getElementById('assignTrainerModal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            closeModal();
+        }
+    });
+</script>
